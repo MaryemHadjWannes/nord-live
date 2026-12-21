@@ -1,0 +1,28 @@
+.PHONY: up down reset logs ps psql test lint
+
+up:
+	docker compose up -d --build
+	@echo "Carte : http://localhost:8080"
+
+down:
+	docker compose down
+
+reset:
+	docker compose down -v
+
+logs:
+	docker compose logs -f --tail=50 producer consumer api
+
+ps:
+	docker compose ps
+
+psql:
+	docker compose exec db psql -U nordlive -d nordlive
+
+test:
+	cd services/producer && python -m pytest -q
+	cd services/consumer && python -m pytest -q
+	cd services/api && python -m pytest -q
+
+lint:
+	ruff check .

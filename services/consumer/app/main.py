@@ -1,0 +1,88 @@
+"""Consommateur : lit les topics Kafka et écrit dans PostGIS."""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import signal
+import sys
+import time
+
+import psycopg
+from confluent_kafka import Consumer
+
+from .handlers import HANDLERS, statements_for
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("consumer")
+
+_running = True
+
+
+def _stop(*_):
+    global _running
+    _running = False
+
+
+def connect_db(dsn: str, attempts: int = 30) -> psycopg.Connection:
+    for i in range(1, attempts + 1):
+        try:
+            return psycopg.connect(dsn, autocommit=False)
+        except psycopg.OperationalError as exc:
+            log.warning("base indisponible (%d/%d): %s", i, attempts, exc)
+            time.sleep(2)
+    raise RuntimeError("connexion à la base impossible")
+
+
+def main() -> None:
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)
+
+    dsn = os.environ["DATABASE_URL"]
+    consumer = Consumer(
+        {
+            "bootstrap.servers": os.environ.get("KAFKA_BOOTSTRAP", "kafka:9092"),
+            "group.id": "nord-live-consumer",
+            "auto.offset.reset": "earliest",
+            "enable.auto.commit": False,
+        }
+    )
+    consumer.subscribe(list(HANDLERS))
+    conn = connect_db(dsn)
+    log.info("démarrage, topics: %s", ", ".join(HANDLERS))
+
+    while _running:
+        messages = consumer.consume(num_messages=200, timeout=1.0)
+        if not messages:
+            continue
+        try:
+            with conn.cursor() as cur:
+                for msg in messages:
+                    if msg.error():
+                        log.error("erreur Kafka: %s", msg.error())
+                        continue
+                    try:
+                        record = json.loads(msg.value())
+                        statements = statements_for(msg.topic(), record)
+                    except (ValueError, KeyError) as exc:
+                        log.warning("message ignoré (%s) topic=%s", exc, msg.topic())
+                        continue
+                    for sql, params in statements:
+                        cur.execute(sql, params)
+            conn.commit()
+            consumer.commit(asynchronous=False)
+            log.info("%d messages écrits", len(messages))
+        except Exception:
+            log.exception("échec d'écriture, arrêt pour reprise depuis le dernier offset validé")
+            conn.rollback()
+            consumer.close()
+            sys.exit(1)
+
+    consumer.close()
+    conn.close()
+    log.info("arrêt")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nord Live</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  :root { --bg:#fff; --fg:#1b1f23; --muted:#5b6670; --line:#d9dee3; --accent:#0b6e4f; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; font:14px/1.45 system-ui, sans-serif; color:var(--fg); }
+  #app { display:grid; grid-template-columns: 340px 1fr; height:100%; }
+  aside { padding:16px; border-right:1px solid var(--line); overflow:auto; background:var(--bg); }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  form { display:flex; gap:6px; }
+  input { flex:1; padding:8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { padding:8px 12px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  #results { list-style:none; margin:8px 0 0; padding:0; }
+  #results li { padding:6px 8px; border-radius:6px; cursor:pointer; }
+  #results li:hover { background:#eef3f1; }
+  section { margin-top:18px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 6px; }
+  table { width:100%; border-collapse:collapse; }
+  td { padding:3px 0; border-bottom:1px solid var(--line); }
+  td:last-child { text-align:right; }
+  .legend { display:flex; gap:10px; margin-top:16px; color:var(--muted); font-size:12px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
+  #map { width:100%; height:100%; }
+  .muted { color:var(--muted); }
+  @media (max-width: 800px) { #app { grid-template-columns:1fr; grid-template-rows: auto 60vh; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>Nord Live</h1>
+    <p class="sub">Données publiques du Nord, en temps réel.</p>
+    <form id="search">
+      <input id="q" type="search" placeholder="Une adresse dans le Nord" autocomplete="off" aria-label="Adresse">
+      <button type="submit">Chercher</button>
+    </form>
+    <ul id="results"></ul>
+    <section id="info" hidden>
+      <h2>Autour de l'adresse</h2>
+      <div id="info-body"></div>
+    </section>
+    <div class="legend">
+      <span><i class="dot" style="background:#c0392b"></i>0 vélo</span>
+      <span><i class="dot" style="background:#e6a100"></i>1 à 4</span>
+      <span><i class="dot" style="background:#0b6e4f"></i>5 et plus</span>
+    </div>
+    <p class="muted" style="margin-top:16px">Vélos V'Lille mis à jour toutes les 30 s. Fond de carte : © IGN.</p>
+  </aside>
+  <div id="map"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const IGN_TILES = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +
+  "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png" +
+  "&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
+
+const map = new maplibregl.Map({
+  container: "map",
+  center: [3.06, 50.63],
+  zoom: 11,
+  style: {
+    version: 8,
+    sources: { ign: { type: "raster", tiles: [IGN_TILES], tileSize: 256, attribution: "© IGN" } },
+    layers: [{ id: "ign", type: "raster", source: "ign" }],
+  },
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+
+const EMPTY = { type: "FeatureCollection", features: [] };
+
+map.on("load", () => {
+  map.addSource("bikes", { type: "geojson", data: EMPTY });
+  map.addLayer({
+    id: "bikes", type: "circle", source: "bikes",
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 3, 14, 8],
+      "circle-color": ["case", ["<=", ["coalesce", ["get", "bikes"], 0], 0], "#c0392b",
+                       ["<", ["coalesce", ["get", "bikes"], 0], 5], "#e6a100", "#0b6e4f"],
+      "circle-stroke-color": "#fff", "circle-stroke-width": 1.5,
+    },
+  });
+  map.on("click", "bikes", (e) => {
+    const p = e.features[0].properties;
+    const box = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = p.name || "Station";
+    const line = document.createElement("div");
+    line.textContent = `${p.bikes ?? "?"} vélos, ${p.docks ?? "?"} places libres`;
+    box.append(title, line);
+    new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(box).addTo(map);
+  });
+  map.on("mouseenter", "bikes", () => (map.getCanvas().style.cursor = "pointer"));
+  map.on("mouseleave", "bikes", () => (map.getCanvas().style.cursor = ""));
+  refreshBikes();
+  setInterval(refreshBikes, 30000);
+});
+
+async function refreshBikes() {
+  try {
+    const r = await fetch("/api/bikes");
+    if (r.ok) map.getSource("bikes").setData(await r.json());
+  } catch (e) { console.warn("vélos indisponibles", e); }
+}
+
+// --- Recherche d'adresse (Base Adresse Nationale) ---
+const form = document.getElementById("search");
+const input = document.getElementById("q");
+const list = document.getElementById("results");
+let marker = null;
+
+form.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const q = input.value.trim();
+  if (q.length < 3) return;
+  list.replaceChildren();
+  try {
+    const r = await fetch("https://api-adresse.data.gouv.fr/search/?limit=5&q=" + encodeURIComponent(q));
+    const data = await r.json();
+    for (const f of data.features) {
+      const li = document.createElement("li");
+      li.textContent = f.properties.label;
+      li.addEventListener("click", () => selectAddress(f));
+      list.append(li);
+    }
+    if (!data.features.length) list.innerHTML = '<li class="muted">Aucun résultat</li>';
+  } catch (e) {
+    list.innerHTML = '<li class="muted">Recherche indisponible</li>';
+  }
+});
+
+async function selectAddress(f) {
+  const [lon, lat] = f.geometry.coordinates;
+  list.replaceChildren();
+  input.value = f.properties.label;
+  if (marker) marker.remove();
+  marker = new maplibregl.Marker({ color: "#1b1f23" }).setLngLat([lon, lat]).addTo(map);
+  map.flyTo({ center: [lon, lat], zoom: 15 });
+  const body = document.getElementById("info-body");
+  document.getElementById("info").hidden = false;
+  body.textContent = "Chargement…";
+  try {
+    const r = await fetch(`/api/nearby?lat=${lat}&lon=${lon}&radius=500`);
+    renderInfo(body, await r.json());
+  } catch (e) { body.textContent = "Données indisponibles."; }
+}
+
+function row(table, label, value) {
+  const tr = table.insertRow();
+  tr.insertCell().textContent = label;
+  tr.insertCell().textContent = value;
+}
+
+function renderInfo(body, d) {
+  body.replaceChildren();
+  const t = document.createElement("table");
+  if (d.weather) {
+    row(t, `Météo (${d.weather.city})`, `${d.weather.temperature_c ?? "?"} °C, vent ${d.weather.wind_kmh ?? "?"} km/h`);
+  }
+  if (d.air) {
+    row(t, `Air (${d.air.city}, modélisé)`, `indice européen ${d.air.european_aqi ?? "?"}`);
+  }
+  body.append(t);
+  const h = document.createElement("h2");
+  h.style.marginTop = "14px";
+  h.textContent = "Stations V'Lille à moins de 500 m";
+  body.append(h);
+  if (!d.bike_stations.length) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = "Aucune station proche.";
+    body.append(p);
+    return;
+  }
+  const s = document.createElement("table");
+  for (const st of d.bike_stations) {
+    row(s, `${st.name} (${Math.round(st.distance_m)} m)`, `${st.bikes ?? "?"} vélos`);
+  }
+  body.append(s);
+}
+</script>
+</body>
+</html>

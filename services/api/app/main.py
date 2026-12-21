@@ -1,0 +1,99 @@
+"""API : expose les dernières données en JSON / GeoJSON."""
+
+from __future__ import annotations
+
+import os
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Query
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
+
+from .geo import feature_collection, jsonable_rows
+
+pool = ConnectionPool(os.environ.get("DATABASE_URL", ""), min_size=1, max_size=5, open=False,
+                      kwargs={"row_factory": dict_row})
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    pool.open()
+    yield
+    pool.close()
+
+
+app = FastAPI(title="Nord Live API", version="0.1.0", lifespan=lifespan)
+
+
+def query(sql: str, params: dict | None = None) -> list[dict]:
+    with pool.connection() as conn:
+        return conn.execute(sql, params or {}).fetchall()
+
+
+@app.get("/api/health")
+def health():
+    query("SELECT 1")
+    return {"status": "ok"}
+
+
+@app.get("/api/bikes")
+def bikes():
+    rows = query(
+        """SELECT station_id, name, status, bikes, docks, observed_at,
+                  ST_X(geom) AS lon, ST_Y(geom) AS lat
+           FROM bike_stations"""
+    )
+    return feature_collection(rows)
+
+
+@app.get("/api/weather")
+def weather():
+    return jsonable_rows(query("SELECT * FROM weather_latest ORDER BY city"))
+
+
+@app.get("/api/air")
+def air():
+    return jsonable_rows(query("SELECT * FROM air_latest ORDER BY city"))
+
+
+@app.get("/api/rivers")
+def rivers():
+    rows = query(
+        """SELECT station_code, name, level_mm, observed_at,
+                  ST_X(geom) AS lon, ST_Y(geom) AS lat
+           FROM river_latest WHERE geom IS NOT NULL"""
+    )
+    return feature_collection(rows)
+
+
+NEAREST_CITY = """
+SELECT * FROM {view}
+ORDER BY ST_Distance(
+    ST_SetSRID(ST_MakePoint(lon, lat), 4326)::geography,
+    ST_SetSRID(ST_MakePoint(%(lon)s, %(lat)s), 4326)::geography)
+LIMIT 1
+"""
+
+
+@app.get("/api/nearby")
+def nearby(
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+    radius: int = Query(500, ge=50, le=5000),
+):
+    params = {"lat": lat, "lon": lon, "radius": radius}
+    stations = query(
+        """SELECT station_id, name, bikes, docks,
+                  ST_Distance(geom::geography, p.pt::geography) AS distance_m
+           FROM bike_stations, (SELECT ST_SetSRID(ST_MakePoint(%(lon)s, %(lat)s), 4326) AS pt) p
+           WHERE ST_DWithin(geom::geography, p.pt::geography, %(radius)s)
+           ORDER BY distance_m LIMIT 10""",
+        params,
+    )
+    weather_rows = query(NEAREST_CITY.format(view="weather_latest"), params)
+    air_rows = query(NEAREST_CITY.format(view="air_latest"), params)
+    return {
+        "bike_stations": jsonable_rows(stations),
+        "weather": jsonable_rows(weather_rows)[0] if weather_rows else None,
+        "air": jsonable_rows(air_rows)[0] if air_rows else None,
+    }
