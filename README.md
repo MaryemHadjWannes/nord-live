@@ -6,11 +6,23 @@ Projet portfolio DevOps : conteneurs, streaming, CI, puis Terraform et Kubernete
 
 ## Architecture
 
-```
-Sources publiques ──► producer ──► Kafka ──► consumer ──► PostGIS ──► API (FastAPI) ──► carte (MapLibre)
- V'Lille, météo,        (Python)   (KRaft)    (Python)                                    fond IGN
- air, Hub'Eau
-```
+![Le chemin d'une donnée](docs/diagrams/architecture.svg)
+
+## Diagrammes
+
+**Recherche d'une adresse** : qui parle à qui quand on tape une adresse dans la carte.
+
+![Recherche d'une adresse](docs/diagrams/recherche-adresse.svg)
+
+**Modèle de données** : tables PostGIS et vues.
+
+![Modèle de données](docs/diagrams/modele-donnees.svg)
+
+**Du code au déploiement** : le pipeline en place et la suite prévue.
+
+![Du code au déploiement](docs/diagrams/ci-cd.svg)
+
+Les SVG sont générés par `tools/diagrams` (`npm install && npm run build`).
 
 ## Démarrage rapide
 
@@ -60,6 +72,8 @@ services/consumer/       Kafka vers PostGIS
 services/api/            API JSON / GeoJSON
 services/web/            carte (nginx + MapLibre)
 infra/                   Terraform (étape 3)
+docs/diagrams/           schémas SVG
+tools/diagrams/          générateur des schémas (Node + roughjs)
 .github/workflows/       CI : lint, tests, build Docker
 ```
 

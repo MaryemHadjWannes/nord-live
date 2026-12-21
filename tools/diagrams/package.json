@@ -1,0 +1,8 @@
+{
+  "name": "nord-live-diagrams",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Génère les schémas SVG de docs/diagrams",
+  "scripts": { "build": "node build.js ../../docs/diagrams" },
+  "dependencies": { "roughjs": "^4.6.6" }
+}
