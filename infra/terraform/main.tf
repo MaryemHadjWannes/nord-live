@@ -17,3 +17,11 @@ module "strimzi" {
 
   namespace = module.namespaces.names["data"]
 }
+
+module "kafka" {
+  source = "./modules/kafka"
+
+  namespace = module.namespaces.names["data"]
+
+  depends_on = [module.strimzi]
+}
