@@ -1,0 +1,32 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nord-live
+  labels:
+    {{- include "nord-live.labels" (dict "name" "alerts") | nindent 4 }}
+spec:
+  groups:
+    - name: nord-live
+      rules:
+        - alert: KafkaConsumerLag
+          expr: sum by (topic) (nordlive_consumer_lag) > {{ .Values.alerts.maxLag }}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Le consommateur a du retard sur un topic (voir le label topic)"
+        - alert: ApiErrors
+          expr: sum(rate(nordlive_http_requests_total{status=~"5.."}[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "L'API renvoie des erreurs 5xx"
+        - alert: SourceFetchFailing
+          expr: sum by (source) (increase(nordlive_producer_fetch_errors_total[30m])) > 3
+          labels:
+            severity: info
+          annotations:
+            summary: "Une source publique échoue à répétition (voir le label source)"
+{{- end }}
