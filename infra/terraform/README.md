@@ -32,6 +32,7 @@ puis le reste.
 | `modules/strimzi` | opérateur Strimzi (chart Helm OCI) dans le namespace data |
 | `modules/kafka` | cluster Kafka KRaft (1 nœud), node pool et 5 topics dont dead.letter |
 | `modules/postgis` | PostGIS en StatefulSet, volume 2Gi, schéma db/init.sql, mot de passe généré, secret `db-credentials` (data et apps) |
+| `modules/ingress` | contrôleur ingress-nginx réglé pour kind |
 
 L'état est local (`terraform.tfstate`, ignoré par Git). Le fichier `.terraform.lock.hcl` est à committer après
 le premier `terraform init`.

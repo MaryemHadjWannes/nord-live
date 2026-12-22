@@ -29,3 +29,9 @@ resources:
   consumer: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 256Mi } }
   api: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 256Mi } }
   web: { requests: { cpu: 10m, memory: 16Mi }, limits: { memory: 64Mi } }
+
+# localtest.me pointe vers 127.0.0.1 : aucun réglage de /etc/hosts nécessaire.
+ingress:
+  enabled: true
+  className: nginx
+  host: nord-live.localtest.me

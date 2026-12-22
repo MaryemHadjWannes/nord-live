@@ -34,3 +34,9 @@ module "postgis" {
 
   extra_secret_namespaces = [module.namespaces.names["apps"]]
 }
+
+module "ingress" {
+  source = "./modules/ingress"
+
+  depends_on = [module.cluster]
+}
