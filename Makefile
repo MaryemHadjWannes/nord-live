@@ -1,4 +1,4 @@
-.PHONY: up down reset logs ps psql test lint check-sources smoke
+.PHONY: up down reset logs ps psql test lint check-sources smoke tf-init tf-up tf-down
 
 up:
 	docker compose up -d --build
@@ -32,3 +32,16 @@ check-sources:
 
 smoke:
 	scripts/smoke_test.sh
+
+TF = terraform -chdir=infra/terraform
+
+tf-init:
+	$(TF) init
+
+# Deux passes : le cluster d'abord, le reste ensuite (les providers lisent son kubeconfig).
+tf-up:
+	$(TF) apply -target=module.cluster
+	$(TF) apply
+
+tf-down:
+	$(TF) destroy
