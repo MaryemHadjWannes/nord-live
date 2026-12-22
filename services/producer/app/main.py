@@ -7,10 +7,10 @@ import logging
 import signal
 import time
 
-import requests
 from confluent_kafka import Producer
 
 from . import sources
+from .http import build_session
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("producer")
@@ -46,8 +46,7 @@ def main() -> None:
 
     cfg = sources.Config.from_env()
     producer = Producer({"bootstrap.servers": cfg.bootstrap, "client.id": "nord-live-producer"})
-    session = requests.Session()
-    session.headers["User-Agent"] = "nord-live/0.1 (projet portfolio)"
+    session = build_session(cfg.http_retries, cfg.http_backoff)
 
     jobs = build_jobs(cfg)
     next_run = {name: 0.0 for name, *_ in jobs}

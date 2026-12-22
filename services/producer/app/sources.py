@@ -43,6 +43,9 @@ class Config:
     hubeau_interval: int
     enable_hubeau: bool
     hubeau_departement: str
+    http_timeout: float = 20.0
+    http_retries: int = 3
+    http_backoff: float = 1.0
 
     @classmethod
     def from_env(cls) -> Config:
@@ -56,6 +59,9 @@ class Config:
             hubeau_interval=int(env.get("HUBEAU_INTERVAL", "900")),
             enable_hubeau=env.get("ENABLE_HUBEAU", "false").lower() == "true",
             hubeau_departement=env.get("HUBEAU_DEPARTEMENT", "59"),
+            http_timeout=float(env.get("HTTP_TIMEOUT", "20")),
+            http_retries=int(env.get("HTTP_RETRIES", "3")),
+            http_backoff=float(env.get("HTTP_BACKOFF", "1.0")),
         )
 
 
@@ -152,7 +158,7 @@ def parse_vlille(payload: dict, observed_at: str | None = None) -> list[dict]:
 
 
 def fetch_vlille(session, cfg: Config) -> list[dict]:
-    r = session.get(cfg.vlille_url, timeout=30)
+    r = session.get(cfg.vlille_url, timeout=cfg.http_timeout)
     r.raise_for_status()
     payload = r.json()
     missing = missing_vlille_fields(payload)
@@ -193,7 +199,7 @@ def fetch_weather(session, cfg: Config) -> list[dict]:
                 "current": "temperature_2m,precipitation,wind_speed_10m,weather_code",
                 "timezone": "GMT",
             },
-            timeout=20,
+            timeout=cfg.http_timeout,
         )
         r.raise_for_status()
         rec = parse_weather(city, lat, lon, r.json())
@@ -233,7 +239,7 @@ def fetch_air(session, cfg: Config) -> list[dict]:
                 "current": "european_aqi,pm10,pm2_5,nitrogen_dioxide,ozone",
                 "timezone": "GMT",
             },
-            timeout=20,
+            timeout=cfg.http_timeout,
         )
         r.raise_for_status()
         rec = parse_air(city, lat, lon, r.json())
@@ -293,7 +299,7 @@ class HubeauFetcher:
                     "size": 200,
                     "format": "json",
                 },
-                timeout=30,
+                timeout=cfg.http_timeout,
             )
             r.raise_for_status()
             self.stations = parse_hubeau_stations(r.json())
@@ -308,7 +314,7 @@ class HubeauFetcher:
                 "sort": "desc",
                 "fields": "code_station,date_obs,resultat_obs",
             },
-            timeout=30,
+            timeout=cfg.http_timeout,
         )
         r.raise_for_status()
         return parse_hubeau_observations(r.json(), self.stations)
