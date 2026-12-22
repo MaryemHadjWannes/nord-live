@@ -15,6 +15,8 @@ from confluent_kafka import Consumer, Producer
 from .handlers import DEAD_LETTER_TOPIC, HANDLERS, build_dead_letter, statements_for
 from .heartbeat import beat
 from .logging_setup import setup_logging
+from .metrics import DEAD_LETTERS, MESSAGES, update_lag
+from .metrics import start as start_metrics
 
 setup_logging("consumer")
 log = logging.getLogger("consumer")
@@ -41,6 +43,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
 
+    start_metrics()
     dsn = os.environ["DATABASE_URL"]
     consumer = Consumer(
         {
@@ -72,13 +75,16 @@ def main() -> None:
                     except (TypeError, ValueError, KeyError) as exc:
                         log.warning("message rejeté (%r) topic=%s", exc, msg.topic())
                         envelope = build_dead_letter(msg.topic(), msg.value(), repr(exc))
+                        DEAD_LETTERS.labels(msg.topic()).inc()
                         dead_letters.produce(DEAD_LETTER_TOPIC, value=json.dumps(envelope).encode())
                         continue
                     for sql, params in statements:
                         cur.execute(sql, params)
+                    MESSAGES.labels(msg.topic()).inc()
             dead_letters.flush(5)
             conn.commit()
             consumer.commit(asynchronous=False)
+            update_lag(consumer)
             log.info("%d messages écrits", len(messages))
         except Exception:
             log.exception("échec d'écriture, arrêt pour reprise depuis le dernier offset validé")

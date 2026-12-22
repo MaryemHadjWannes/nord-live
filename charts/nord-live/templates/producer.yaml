@@ -18,6 +18,9 @@ spec:
         - name: producer
           image: {{ include "nord-live.image" (dict "root" . "name" "producer") }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: metrics
+              containerPort: 9100
           livenessProbe:
             exec:
               command: ["sh", "-c", "find /tmp/heartbeat -mmin -2 | grep -q ."]
