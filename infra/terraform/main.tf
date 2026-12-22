@@ -44,5 +44,6 @@ module "ingress" {
 module "argocd" {
   source = "./modules/argocd"
 
-  namespace = module.namespaces.names["argocd"]
+  namespace     = module.namespaces.names["argocd"]
+  app_namespace = module.namespaces.names["apps"]
 }

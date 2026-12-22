@@ -33,7 +33,7 @@ puis le reste.
 | `modules/kafka` | cluster Kafka KRaft (1 nœud), node pool et 5 topics dont dead.letter |
 | `modules/postgis` | PostGIS en StatefulSet, volume 2Gi, schéma db/init.sql, mot de passe généré, secret `db-credentials` (data et apps) |
 | `modules/ingress` | contrôleur ingress-nginx réglé pour kind |
-| `modules/argocd` | Argo CD (chart Helm, version légère) |
+| `modules/argocd` | Argo CD (version légère) et Application qui suit charts/nord-live sur main |
 
 L'état est local (`terraform.tfstate`, ignoré par Git). Le fichier `.terraform.lock.hcl` est à committer après
 le premier `terraform init`.
