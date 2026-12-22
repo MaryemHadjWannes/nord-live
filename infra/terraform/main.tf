@@ -5,3 +5,9 @@ module "cluster" {
   kubeconfig_path = var.kubeconfig_path
   http_host_port  = var.http_host_port
 }
+
+module "namespaces" {
+  source = "./modules/namespaces"
+
+  depends_on = [module.cluster]
+}
