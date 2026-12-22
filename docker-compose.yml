@@ -54,6 +54,7 @@ services:
       VLILLE_URL: ${VLILLE_URL:-}
       HTTP_TIMEOUT: ${HTTP_TIMEOUT:-20}
       HTTP_RETRIES: ${HTTP_RETRIES:-3}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
 
   consumer:
     build: ./services/consumer

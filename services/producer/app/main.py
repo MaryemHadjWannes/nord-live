@@ -11,8 +11,9 @@ from confluent_kafka import Producer
 
 from . import sources
 from .http import build_session
+from .logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+setup_logging("producer")
 log = logging.getLogger("producer")
 
 _running = True
