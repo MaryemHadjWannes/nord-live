@@ -10,6 +10,7 @@ import time
 from confluent_kafka import Producer
 
 from . import sources
+from .heartbeat import beat
 from .http import build_session
 from .logging_setup import setup_logging
 
@@ -54,6 +55,7 @@ def main() -> None:
     log.info("démarrage, sources actives: %s", ", ".join(name for name, *_ in jobs))
 
     while _running:
+        beat()
         now = time.monotonic()
         for name, topic, key_field, interval, fetch in jobs:
             if now < next_run[name]:

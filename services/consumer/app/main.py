@@ -13,6 +13,7 @@ import psycopg
 from confluent_kafka import Consumer, Producer
 
 from .handlers import DEAD_LETTER_TOPIC, HANDLERS, build_dead_letter, statements_for
+from .heartbeat import beat
 from .logging_setup import setup_logging
 
 setup_logging("consumer")
@@ -55,6 +56,7 @@ def main() -> None:
     log.info("démarrage, topics: %s", ", ".join(HANDLERS))
 
     while _running:
+        beat()
         messages = consumer.consume(num_messages=200, timeout=1.0)
         if not messages:
             continue
