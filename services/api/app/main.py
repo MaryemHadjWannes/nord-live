@@ -13,6 +13,7 @@ from psycopg_pool import ConnectionPool
 from . import georisques, vigieau
 from .geo import feature_collection, jsonable_rows
 from .health import build_report
+from .history import HISTORY_SQL, build_series
 from .logging_setup import setup_logging
 from .metrics import install_metrics
 from .nearby import gather
@@ -106,6 +107,13 @@ def property_price(params: dict) -> dict | None:
     if not row["sales"] or row["sales"] < 5:
         return None
     return {"median_m2": round(float(row["median_m2"])), "sales": row["sales"], "radius_m": 1000}
+
+
+@app.get("/api/bikes/{station_id}/history")
+def bike_history(station_id: str, hours: int = Query(24, ge=1, le=72)):
+    """Nombre de vélos d'une station sur les dernières heures."""
+    rows = query(HISTORY_SQL, {"station_id": station_id, "hours": hours})
+    return {"station_id": station_id, "hours": hours, "points": build_series(rows)}
 
 
 @app.get("/api/risks")
