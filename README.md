@@ -38,6 +38,8 @@ make down      # arrête (make reset supprime aussi les données)
 
 Carte : http://localhost:8080
 
+Contrôles avant chaque commit : `pip install pre-commit && pre-commit install` (ruff, fins de ligne, YAML). La CI lance les mêmes.
+
 Au bout de 1 à 2 minutes, les stations V'Lille apparaissent. Tape une adresse dans la barre de
 recherche pour voir la météo, l'air et les stations à moins de 500 m.
 
