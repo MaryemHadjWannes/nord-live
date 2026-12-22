@@ -15,6 +15,7 @@ from .geo import feature_collection, jsonable_rows
 from .health import build_report
 from .logging_setup import setup_logging
 from .metrics import install_metrics
+from .nearby import gather
 
 setup_logging("api")
 log = logging.getLogger("api")
@@ -90,6 +91,23 @@ LIMIT 1
 """
 
 
+PRICE_SQL = """
+    SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY price_m2) AS median_m2, count(*) AS sales
+    FROM dvf_sales
+    WHERE sold_on > now() - interval '3 years'
+      AND ST_DWithin(geom::geography,
+                     ST_SetSRID(ST_MakePoint(%(lon)s, %(lat)s), 4326)::geography, 1000)
+"""
+
+
+def property_price(params: dict) -> dict | None:
+    """Prix médian au m2 des ventes à moins d'1 km sur 3 ans ; None s'il y a moins de 5 ventes."""
+    row = query(PRICE_SQL, params)[0]
+    if not row["sales"] or row["sales"] < 5:
+        return None
+    return {"median_m2": round(float(row["median_m2"])), "sales": row["sales"], "radius_m": 1000}
+
+
 @app.get("/api/risks")
 def risks(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
     """Risques connus autour d'un point (source : Géorisques)."""
@@ -127,8 +145,17 @@ def nearby(
     )
     weather_rows = query(NEAREST_CITY.format(view="weather_latest"), params)
     air_rows = query(NEAREST_CITY.format(view="air_latest"), params)
+    extra, failed = gather(
+        {
+            "risks": lambda: georisques.fetch_risks(lat, lon),
+            "water_restriction": lambda: vigieau.fetch_level(lat, lon),
+            "property_price": lambda: property_price(params),
+        }
+    )
     return {
         "bike_stations": jsonable_rows(stations),
         "weather": jsonable_rows(weather_rows)[0] if weather_rows else None,
         "air": jsonable_rows(air_rows)[0] if air_rows else None,
+        **extra,
+        "partial": failed,  # sources externes ou tables indisponibles, le reste de la réponse reste valable
     }
