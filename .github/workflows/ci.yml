@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/*/requirements.txt
       - run: pip install ruff pytest -r services/producer/requirements.txt -r services/consumer/requirements.txt -r services/api/requirements.txt
       - run: ruff check .
       - run: |
@@ -28,8 +30,18 @@ jobs:
     needs: python
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      # Les images sont construites avec le cache GitHub Actions, sous les noms que Compose attend.
+      - uses: docker/build-push-action@v6
+        with: { context: services/producer, load: true, tags: nord-live-producer, cache-from: "type=gha,scope=producer", cache-to: "type=gha,scope=producer,mode=max" }
+      - uses: docker/build-push-action@v6
+        with: { context: services/consumer, load: true, tags: nord-live-consumer, cache-from: "type=gha,scope=consumer", cache-to: "type=gha,scope=consumer,mode=max" }
+      - uses: docker/build-push-action@v6
+        with: { context: services/api, load: true, tags: nord-live-api, cache-from: "type=gha,scope=api", cache-to: "type=gha,scope=api,mode=max" }
+      - uses: docker/build-push-action@v6
+        with: { context: services/web, load: true, tags: nord-live-web, cache-from: "type=gha,scope=web", cache-to: "type=gha,scope=web,mode=max" }
       - run: docker compose config -q
-      - run: docker compose up -d --build
+      - run: docker compose up -d
       - run: scripts/smoke_test.sh
       - if: failure()
         run: docker compose logs --tail=100
