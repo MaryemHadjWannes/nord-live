@@ -1,0 +1,5 @@
+# Règles Hadolint. Ajouter ici une règle ignorée avec la raison.
+failure-threshold: warning
+ignored: []
+trustedRegistries:
+  - docker.io
