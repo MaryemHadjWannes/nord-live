@@ -10,6 +10,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from .geo import feature_collection, jsonable_rows
+from .health import build_report
 
 pool = ConnectionPool(os.environ.get("DATABASE_URL", ""), min_size=1, max_size=5, open=False,
                       kwargs={"row_factory": dict_row})
@@ -32,8 +33,14 @@ def query(sql: str, params: dict | None = None) -> list[dict]:
 
 @app.get("/api/health")
 def health():
-    query("SELECT 1")
-    return {"status": "ok"}
+    """Toujours 200 si la base répond ; "status" vaut "degraded" si une source n'est plus à jour."""
+    row = query(
+        """SELECT (SELECT max(observed_at) FROM bike_stations) AS bikes,
+                  (SELECT max(observed_at) FROM weather_obs) AS weather,
+                  (SELECT max(observed_at) FROM air_obs) AS air,
+                  now() AS now"""
+    )[0]
+    return build_report(row)
 
 
 @app.get("/api/bikes")
