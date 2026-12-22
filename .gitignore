@@ -8,3 +8,6 @@ __pycache__/
 *.tfstate.*
 .terraform/
 node_modules/
+
+# Couverture de tests
+.coverage
