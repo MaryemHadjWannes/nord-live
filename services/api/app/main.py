@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Query
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-from . import georisques
+from . import georisques, vigieau
 from .geo import feature_collection, jsonable_rows
 from .health import build_report
 from .logging_setup import setup_logging
@@ -98,6 +98,16 @@ def risks(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-18
     except Exception:
         log.warning("Géorisques indisponible", exc_info=True)
         raise HTTPException(status_code=502, detail="source Géorisques indisponible") from None
+
+
+@app.get("/api/water")
+def water(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
+    """Niveau de restriction d'eau en vigueur (None = aucune restriction)."""
+    try:
+        return {"level": vigieau.fetch_level(lat, lon)}
+    except Exception:
+        log.warning("VigiEau indisponible", exc_info=True)
+        raise HTTPException(status_code=502, detail="source VigiEau indisponible") from None
 
 
 @app.get("/api/nearby")
