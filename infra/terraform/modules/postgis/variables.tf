@@ -13,3 +13,9 @@ variable "storage_size" {
   type        = string
   default     = "2Gi"
 }
+
+variable "extra_secret_namespaces" {
+  description = "Autres namespaces qui reçoivent le secret db-credentials."
+  type        = list(string)
+  default     = []
+}

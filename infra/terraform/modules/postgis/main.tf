@@ -20,6 +20,22 @@ resource "random_password" "db" {
   special = false
 }
 
+# Même secret dans chaque namespace qui en a besoin (data pour la base, apps pour les services).
+resource "kubernetes_secret_v1" "credentials" {
+  for_each = toset(concat([var.namespace], var.extra_secret_namespaces))
+
+  metadata {
+    name      = "db-credentials"
+    namespace = each.key
+  }
+
+  data = {
+    POSTGRES_USER     = "nordlive"
+    POSTGRES_DB       = "nordlive"
+    POSTGRES_PASSWORD = random_password.db.result
+  }
+}
+
 # Le schéma est monté dans /docker-entrypoint-initdb.d : l'image l'exécute au premier démarrage.
 resource "kubernetes_config_map_v1" "init" {
   metadata {
@@ -71,17 +87,10 @@ resource "kubernetes_stateful_set_v1" "db" {
           name  = "postgis"
           image = "postgis/postgis:16-3.4"
 
-          env {
-            name  = "POSTGRES_USER"
-            value = "nordlive"
-          }
-          env {
-            name  = "POSTGRES_DB"
-            value = "nordlive"
-          }
-          env {
-            name  = "POSTGRES_PASSWORD"
-            value = random_password.db.result
+          env_from {
+            secret_ref {
+              name = kubernetes_secret_v1.credentials[var.namespace].metadata[0].name
+            }
           }
           # Le volume contient lost+found : PGDATA doit être un sous-dossier.
           env {
