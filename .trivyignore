@@ -1,0 +1,3 @@
+# CVE acceptées, une par ligne, avec la raison en commentaire.
+# Exemple :
+# CVE-2024-00000   # non exploitable : fonction jamais appelée
