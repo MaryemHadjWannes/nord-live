@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    {{- include "nord-live.labels" (dict "name" "api") | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas.api }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  template:
+    metadata:
+      labels:
+        {{- include "nord-live.labels" (dict "name" "api") | nindent 8 }}
+    spec:
+      containers:
+        - name: api
+          image: {{ include "nord-live.image" (dict "root" . "name" "api") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 8000
+          env:
+            {{- include "nord-live.dbenv" . | nindent 12 }}
+---
+# Le service s'appelle "api" : nginx (service web) y fait suivre /api/.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels:
+    {{- include "nord-live.labels" (dict "name" "api") | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: api
+  ports:
+    - port: 8000
+      targetPort: 8000

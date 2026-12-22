@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consumer
+  labels:
+    {{- include "nord-live.labels" (dict "name" "consumer") | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas.consumer }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: consumer
+  template:
+    metadata:
+      labels:
+        {{- include "nord-live.labels" (dict "name" "consumer") | nindent 8 }}
+    spec:
+      containers:
+        - name: consumer
+          image: {{ include "nord-live.image" (dict "root" . "name" "consumer") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: {{ .Values.kafka.bootstrap | quote }}
+            {{- include "nord-live.dbenv" . | nindent 12 }}

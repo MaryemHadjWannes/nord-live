@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: producer
+  labels:
+    {{- include "nord-live.labels" (dict "name" "producer") | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas.producer }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: producer
+  template:
+    metadata:
+      labels:
+        {{- include "nord-live.labels" (dict "name" "producer") | nindent 8 }}
+    spec:
+      containers:
+        - name: producer
+          image: {{ include "nord-live.image" (dict "root" . "name" "producer") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: {{ .Values.kafka.bootstrap | quote }}
+            - name: ENABLE_HUBEAU
+              value: {{ .Values.producer.enableHubeau | quote }}
+            - name: VLILLE_URL
+              value: {{ .Values.producer.vlilleUrl | quote }}
+            - name: HTTP_TIMEOUT
+              value: {{ .Values.producer.httpTimeout | quote }}
+            - name: HTTP_RETRIES
+              value: {{ .Values.producer.httpRetries | quote }}
+            - name: LOG_FORMAT
+              value: json
