@@ -49,6 +49,7 @@ recherche pour voir la météo, l'air et les stations à moins de 500 m.
 | Météo, 6 villes du Nord | Open-Meteo | 10 min | `weather.current` |
 | Qualité de l'air, 6 villes | Open-Meteo Air Quality (modélisé, pas des stations) | 30 min | `air.current` |
 | Niveaux des cours d'eau | Hub'Eau Hydrométrie (désactivé par défaut) | 15 min | `hubeau.levels` |
+| Messages rejetés (invalides) | Consommateur | à la volée | `dead.letter` |
 | Adresses | Base Adresse Nationale (depuis le navigateur) | à la demande | |
 | Fond de carte | IGN Géoplateforme (Plan IGN) | | |
 

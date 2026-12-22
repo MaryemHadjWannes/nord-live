@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+import os
+from datetime import UTC, datetime
 
 Statement = tuple[str, tuple]
 
@@ -86,3 +87,17 @@ def statements_for(topic: str, record: dict) -> list[Statement]:
     if handler is None:
         raise KeyError(f"topic inconnu: {topic}")
     return handler(record)
+
+
+DEAD_LETTER_TOPIC = os.environ.get("DEAD_LETTER_TOPIC", "dead.letter")
+
+
+def build_dead_letter(topic: str, raw: bytes | None, error: str) -> dict:
+    """Enveloppe d'un message rejeté : le contenu brut est gardé pour pouvoir le rejouer."""
+    payload = raw.decode("utf-8", errors="replace") if raw is not None else None
+    return {
+        "source_topic": topic,
+        "error": error,
+        "payload": payload,
+        "failed_at": datetime.now(UTC).isoformat(),
+    }
