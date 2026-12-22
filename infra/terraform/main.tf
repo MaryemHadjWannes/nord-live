@@ -25,3 +25,10 @@ module "kafka" {
 
   depends_on = [module.strimzi]
 }
+
+module "postgis" {
+  source = "./modules/postgis"
+
+  namespace     = module.namespaces.names["data"]
+  init_sql_path = "${path.root}/../../db/init.sql"
+}
