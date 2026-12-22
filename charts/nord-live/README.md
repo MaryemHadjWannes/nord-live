@@ -18,3 +18,9 @@ make tf-up        # cluster, Kafka, PostGIS
 make k8s-deploy   # construit les images, les charge dans kind, installe le chart
 make k8s-url
 ```
+
+## Images publiées
+
+Le workflow `images` pousse `ghcr.io/maryemhadjwannes/nord-live-<service>` (tags : SHA court, `latest`, version).
+Pour que le cluster les télécharge sans identifiants, passer les paquets en **public** dans les réglages GitHub,
+sinon créer un `imagePullSecret`.
