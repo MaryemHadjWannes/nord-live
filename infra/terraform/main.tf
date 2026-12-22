@@ -40,3 +40,9 @@ module "ingress" {
 
   depends_on = [module.cluster]
 }
+
+module "argocd" {
+  source = "./modules/argocd"
+
+  namespace = module.namespaces.names["argocd"]
+}
