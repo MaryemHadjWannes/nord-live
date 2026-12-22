@@ -1,6 +1,7 @@
 # Terraform
 
 Infrastructure locale de Nord Live : cluster Kubernetes kind, Kafka, PostGIS, puis Argo CD et la supervision.
+La CI (workflow `terraform`) lance fmt, validate, tflint et checkov à chaque changement du dossier.
 Tout tourne sur ton Mac, sans compte cloud ni coût.
 
 ## Prérequis
