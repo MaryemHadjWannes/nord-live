@@ -7,12 +7,13 @@ import sys
 
 import psycopg
 
-from . import retention
+from . import dvf, retention
 from .logging_setup import setup_logging
 
 # Une nouvelle tâche = une fonction run(conn) ajoutée ici.
 JOBS = {
     "retention": lambda conn: retention.run(conn, int(os.environ.get("RETENTION_DAYS", "14"))),
+    "dvf": lambda conn: dvf.run(conn, [int(y) for y in os.environ.get("DVF_YEARS", "2024,2025").split(",")]),
 }
 
 
