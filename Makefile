@@ -1,4 +1,4 @@
-.PHONY: up down reset logs ps psql test lint
+.PHONY: up down reset logs ps psql test lint check-sources
 
 up:
 	docker compose up -d --build
@@ -26,3 +26,6 @@ test:
 
 lint:
 	ruff check .
+
+check-sources:
+	python3 scripts/check_sources.py

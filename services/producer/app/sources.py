@@ -5,9 +5,12 @@ Les fonctions parse_* sont pures (pas de réseau) pour pouvoir être testées.
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
+
+log = logging.getLogger(__name__)
 
 CITIES = {
     "Lille": (50.6292, 3.0573),
@@ -58,6 +61,25 @@ class Config:
 
 def utcnow_iso() -> str:
     return datetime.now(UTC).isoformat()
+
+
+# Noms de champs acceptés pour chaque donnée V'Lille (le premier trouvé gagne).
+VLILLE_FIELDS = {
+    "id": ("ident", "id", "station_id", "objectid", "code"),
+    "name": ("nom", "name", "libelle"),
+    "status": ("etat", "status"),
+    "bikes": ("nb_velos_dispo", "nbvelosdispo", "velos_disponibles"),
+    "docks": ("nb_places_dispo", "nbplacesdispo", "places_disponibles"),
+}
+
+
+def missing_vlille_fields(payload: dict) -> list[str]:
+    """Données logiques sans aucun champ reconnu dans la première station du payload."""
+    features = payload.get("features") or []
+    if not features:
+        return list(VLILLE_FIELDS)
+    props = features[0].get("properties") or {}
+    return [name for name, aliases in VLILLE_FIELDS.items() if not any(a in props for a in aliases)]
 
 
 def _first(d: dict, *keys):
@@ -111,16 +133,16 @@ def parse_vlille(payload: dict, observed_at: str | None = None) -> list[dict]:
         lon, lat = _float(coords[0]), _float(coords[1])
         if not _valid_point(lat, lon):
             continue
-        sid = _first(props, "ident", "id", "station_id", "objectid", "code") or f.get("id")
+        sid = _first(props, *VLILLE_FIELDS["id"]) or f.get("id")
         if sid is None:
             continue
         out.append(
             {
                 "station_id": str(sid),
-                "name": _first(props, "nom", "name", "libelle"),
-                "status": _first(props, "etat", "status"),
-                "bikes": _int(_first(props, "nb_velos_dispo", "nbvelosdispo", "velos_disponibles")),
-                "docks": _int(_first(props, "nb_places_dispo", "nbplacesdispo", "places_disponibles")),
+                "name": _first(props, *VLILLE_FIELDS["name"]),
+                "status": _first(props, *VLILLE_FIELDS["status"]),
+                "bikes": _int(_first(props, *VLILLE_FIELDS["bikes"])),
+                "docks": _int(_first(props, *VLILLE_FIELDS["docks"])),
                 "lat": lat,
                 "lon": lon,
                 "observed_at": observed_at,
@@ -132,7 +154,13 @@ def parse_vlille(payload: dict, observed_at: str | None = None) -> list[dict]:
 def fetch_vlille(session, cfg: Config) -> list[dict]:
     r = session.get(cfg.vlille_url, timeout=30)
     r.raise_for_status()
-    return parse_vlille(r.json())
+    payload = r.json()
+    missing = missing_vlille_fields(payload)
+    if missing:
+        features = payload.get("features") or []
+        keys = sorted((features[0].get("properties") or {}) if features else [])
+        log.warning("V'Lille : champs non reconnus %s ; champs reçus : %s", missing, keys)
+    return parse_vlille(payload)
 
 
 # --- Météo -------------------------------------------------------------------
