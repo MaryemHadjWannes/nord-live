@@ -31,7 +31,7 @@ Prérequis : Docker.
 ```bash
 make up        # construit et lance tout
 make logs      # suit producer, consumer et api
-make test      # tests unitaires (Python 3.12 + pytest)
+make test      # tests unitaires et couverture (pip install -r requirements-dev.txt)
 make smoke     # vérifie que la pile lancée répond (santé, API, page web)
 make down      # arrête (make reset supprime aussi les données)
 ```
