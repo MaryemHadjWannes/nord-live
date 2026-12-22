@@ -2,19 +2,22 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
+from . import georisques
 from .geo import feature_collection, jsonable_rows
 from .health import build_report
 from .logging_setup import setup_logging
 from .metrics import install_metrics
 
 setup_logging("api")
+log = logging.getLogger("api")
 
 pool = ConnectionPool(os.environ.get("DATABASE_URL", ""), min_size=1, max_size=5, open=False,
                       kwargs={"row_factory": dict_row})
@@ -85,6 +88,16 @@ ORDER BY ST_Distance(
     ST_SetSRID(ST_MakePoint(%(lon)s, %(lat)s), 4326)::geography)
 LIMIT 1
 """
+
+
+@app.get("/api/risks")
+def risks(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
+    """Risques connus autour d'un point (source : Géorisques)."""
+    try:
+        return {"risks": georisques.fetch_risks(lat, lon)}
+    except Exception:
+        log.warning("Géorisques indisponible", exc_info=True)
+        raise HTTPException(status_code=502, detail="source Géorisques indisponible") from None
 
 
 @app.get("/api/nearby")
