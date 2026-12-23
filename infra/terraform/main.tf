@@ -41,9 +41,18 @@ module "ingress" {
   depends_on = [module.cluster]
 }
 
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  namespace = module.namespaces.names["monitoring"]
+}
+
 module "argocd" {
   source = "./modules/argocd"
 
   namespace     = module.namespaces.names["argocd"]
   app_namespace = module.namespaces.names["apps"]
+
+  # Les CRD ServiceMonitor et PrometheusRule doivent exister avant que l'application les demande.
+  depends_on = [module.monitoring, module.kafka, module.postgis]
 }

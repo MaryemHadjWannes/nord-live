@@ -34,6 +34,7 @@ puis le reste.
 | `modules/postgis` | PostGIS en StatefulSet, volume 2Gi, schéma db/init.sql, mot de passe généré, secret `db-credentials` (data et apps) |
 | `modules/ingress` | contrôleur ingress-nginx réglé pour kind |
 | `modules/argocd` | Argo CD (version légère) et Application qui suit charts/nord-live sur main |
+| `modules/monitoring` | kube-prometheus-stack (Prometheus et Grafana, sans Alertmanager) |
 
 L'état est local (`terraform.tfstate`, ignoré par Git). Le fichier `.terraform.lock.hcl` est à committer après
 le premier `terraform init`.

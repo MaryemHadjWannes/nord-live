@@ -41,3 +41,7 @@ retention:
   enabled: true
   schedule: "30 3 * * *"
   days: 14
+
+# Nécessite les CRD de kube-prometheus-stack (installé par Terraform)
+monitoring:
+  enabled: true
