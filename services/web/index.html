@@ -28,6 +28,10 @@
   .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
   #map { width:100%; height:100%; }
   .muted { color:var(--muted); }
+  fieldset { border:1px solid var(--line); border-radius:6px; margin:14px 0 0; padding:6px 10px 8px; }
+  legend { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:0 4px; }
+  fieldset label { display:block; padding:2px 0; cursor:pointer; }
+  .note { color:var(--muted); font-size:12px; margin-top:8px; }
   @media (max-width: 800px) { #app { grid-template-columns:1fr; grid-template-rows: auto 60vh; } }
 </style>
 </head>
@@ -41,11 +45,19 @@
       <button type="submit">Chercher</button>
     </form>
     <ul id="results"></ul>
+    <fieldset id="layers">
+      <legend>Couches</legend>
+      <label><input type="checkbox" data-layer="bikes" checked> Stations V'Lille (carte)</label>
+      <label><input type="checkbox" data-layer="weather" checked> Météo et air</label>
+      <label><input type="checkbox" data-layer="risks" checked> Risques naturels</label>
+      <label><input type="checkbox" data-layer="water" checked> Restrictions d'eau</label>
+      <label><input type="checkbox" data-layer="price" checked> Prix de l'immobilier</label>
+    </fieldset>
     <section id="info" hidden>
       <h2>Autour de l'adresse</h2>
       <div id="info-body"></div>
     </section>
-    <div class="legend">
+    <div class="legend" id="bike-legend">
       <span><i class="dot" style="background:#c0392b"></i>0 vélo</span>
       <span><i class="dot" style="background:#e6a100"></i>1 à 4</span>
       <span><i class="dot" style="background:#0b6e4f"></i>5 et plus</span>
@@ -157,16 +169,53 @@ function row(table, label, value) {
   tr.insertCell().textContent = value;
 }
 
+// --- Couches activables ---
+const layers = { bikes: true, weather: true, risks: true, water: true, price: true };
+let lastNearby = null;
+
+document.getElementById("layers").addEventListener("change", (ev) => {
+  const name = ev.target.dataset.layer;
+  if (!name) return;
+  layers[name] = ev.target.checked;
+  if (name === "bikes") {
+    map.setLayoutProperty("bikes", "visibility", layers.bikes ? "visible" : "none");
+    document.getElementById("bike-legend").hidden = !layers.bikes;
+  } else if (lastNearby) {
+    renderInfo(document.getElementById("info-body"), lastNearby);
+  }
+});
+
+const WATER_LABELS = {
+  vigilance: "vigilance", alerte: "alerte", alerte_renforcee: "alerte renforcée", crise: "crise",
+};
+const SOURCE_LABELS = { risks: "risques", water_restriction: "restrictions d'eau", property_price: "prix" };
+
 function renderInfo(body, d) {
+  lastNearby = d;
   body.replaceChildren();
   const t = document.createElement("table");
-  if (d.weather) {
+  if (layers.weather && d.weather) {
     row(t, `Météo (${d.weather.city})`, `${d.weather.temperature_c ?? "?"} °C, vent ${d.weather.wind_kmh ?? "?"} km/h`);
   }
-  if (d.air) {
+  if (layers.weather && d.air) {
     row(t, `Air (${d.air.city}, modélisé)`, `indice européen ${d.air.european_aqi ?? "?"}`);
   }
+  if (layers.risks && d.risks) {
+    row(t, "Risques (1 km)", d.risks.length ? d.risks.join(", ") : "aucun recensé");
+  }
+  if (layers.water && d.water_restriction !== undefined && !(d.partial || []).includes("water_restriction")) {
+    row(t, "Restriction d'eau", d.water_restriction ? WATER_LABELS[d.water_restriction] : "aucune");
+  }
+  if (layers.price && d.property_price) {
+    row(t, "Prix médian (1 km, 3 ans)", `${d.property_price.median_m2} €/m², ${d.property_price.sales} ventes`);
+  }
   body.append(t);
+  if (d.partial && d.partial.length) {
+    const n = document.createElement("p");
+    n.className = "note";
+    n.textContent = "Indisponible pour l'instant : " + d.partial.map((k) => SOURCE_LABELS[k] || k).join(", ") + ".";
+    body.append(n);
+  }
   const h = document.createElement("h2");
   h.style.marginTop = "14px";
   h.textContent = "Stations V'Lille à moins de 500 m";
