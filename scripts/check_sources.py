@@ -64,9 +64,22 @@ def check_georisques() -> bool:
     return True
 
 
+def check_vigieau() -> bool:
+    payload = get_json("https://api.vigieau.gouv.fr/api/zones?lon=3.0573&lat=50.6292&profil=particulier")
+    zones = payload.get("zones") if isinstance(payload, dict) else payload
+    levels = sorted({z.get("niveauGravite") for z in zones or [] if isinstance(z, dict)} - {None})
+    print(f"VigiEau : {len(zones or [])} zone(s), niveaux {levels or 'aucune restriction'}")
+    # Une réponse vide est normale hors sécheresse ; seule une réponse sans structure est suspecte.
+    if zones is None:
+        print("  KO : ni liste ni champ zones dans la réponse")
+        return False
+    print("  OK")
+    return True
+
+
 def main() -> int:
     results = []
-    for check in (check_vlille, check_open_meteo, check_georisques):
+    for check in (check_vlille, check_open_meteo, check_georisques, check_vigieau):
         try:
             results.append(check())
         except Exception as exc:  # noqa: BLE001
