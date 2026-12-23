@@ -1,0 +1,13 @@
+{{- if .Values.monitoring.enabled }}
+# Le sidecar de Grafana charge tout ConfigMap portant ce label.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nord-live-dashboard
+  labels:
+    grafana_dashboard: "1"
+    {{- include "nord-live.labels" (dict "name" "dashboard") | nindent 4 }}
+data:
+  nord-live.json: |-
+    {{- .Files.Get "dashboards/nord-live.json" | nindent 4 }}
+{{- end }}

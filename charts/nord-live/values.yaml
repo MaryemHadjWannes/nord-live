@@ -45,3 +45,6 @@ retention:
 # Nécessite les CRD de kube-prometheus-stack (installé par Terraform)
 monitoring:
   enabled: true
+
+alerts:
+  maxLag: 1000
