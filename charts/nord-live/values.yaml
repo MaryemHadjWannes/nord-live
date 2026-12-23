@@ -1,0 +1,25 @@
+image:
+  registry: ghcr.io/maryemhadjwannes
+  tag: latest
+  pullPolicy: IfNotPresent
+
+kafka:
+  bootstrap: nord-kafka-bootstrap.data.svc:9092
+
+database:
+  host: db.data.svc
+  port: 5432
+  # Secret créé par Terraform (POSTGRES_USER, POSTGRES_DB, POSTGRES_PASSWORD)
+  secretName: db-credentials
+
+producer:
+  enableHubeau: "false"
+  vlilleUrl: ""
+  httpTimeout: "20"
+  httpRetries: "3"
+
+replicas:
+  producer: 1
+  consumer: 1
+  api: 1
+  web: 1
