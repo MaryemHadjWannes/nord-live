@@ -11,3 +11,9 @@ module "namespaces" {
 
   depends_on = [module.cluster]
 }
+
+module "strimzi" {
+  source = "./modules/strimzi"
+
+  namespace = module.namespaces.names["data"]
+}
