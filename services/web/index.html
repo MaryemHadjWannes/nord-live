@@ -109,6 +109,44 @@
   .foot { color:var(--muted); font-size:12px; margin-top:auto; }
   .foot a { color:inherit; }
 
+
+  /* Étude du quartier */
+  .chips-row { display:flex; flex-wrap:wrap; gap:6px; }
+  .opt { border:1px solid var(--line); background:var(--card); color:var(--fg); padding:6px 11px; border-radius:99px; font-size:13px; font-weight:600; }
+  .opt:hover { background:var(--soft); }
+  .opt[aria-pressed="true"] { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button { border:0; background:var(--card); padding:6px 12px; font-size:13px; font-weight:600; }
+  .seg button[aria-pressed="true"] { background:var(--accent); color:var(--accent-fg); }
+  .study-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .summary { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
+  .summary li { display:flex; gap:8px; align-items:baseline; }
+  .summary .ic { width:22px; text-align:center; }
+  .catcard { border-radius:14px; background:var(--card); box-shadow:var(--shadow); overflow:hidden; border-left:5px solid var(--cc); }
+  .cathead { width:100%; border:0; background:none; text-align:left; display:grid; grid-template-columns:30px 1fr auto 18px; gap:10px; align-items:center; padding:12px 12px 12px 10px; }
+  .cathead .ico { font-size:22px; text-align:center; }
+  .cathead .t { font-weight:700; }
+  .cathead .s { color:var(--muted); font-size:12px; font-weight:400; display:block; }
+  .eye { width:18px; height:18px; border-radius:5px; border:2px solid var(--cc); display:grid; place-items:center; font-size:12px; color:#fff; }
+  .catcard[data-on="true"] .eye { background:var(--cc); }
+  .catcard[data-on="false"] { opacity:.7; }
+  .catbody { padding:0 12px 12px; }
+  .kchips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .kchip { border:1px solid var(--line); background:var(--soft); border-radius:99px; padding:3px 9px; font-size:12px; color:var(--fg); }
+  .kchip[aria-pressed="false"] { opacity:.4; text-decoration:line-through; }
+  .item { display:grid; grid-template-columns:26px 1fr auto; gap:8px; align-items:center; width:100%; text-align:left; border:0; background:none; padding:7px 4px; border-radius:8px; }
+  .item:hover, .item.hl { background:var(--soft); }
+  .item .nm { font-weight:600; font-size:13.5px; }
+  .item .dt { color:var(--muted); font-size:12px; display:block; font-weight:400; }
+  .item .wk { font-weight:700; font-size:13px; white-space:nowrap; text-align:right; }
+  .item .wk small { display:block; color:var(--muted); font-weight:400; font-size:11px; }
+  .more { border:0; background:none; color:var(--accent); font-weight:600; padding:6px 4px; }
+  .sm { border:2px solid #fff; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-size:15px; line-height:1; box-shadow:0 1px 5px rgba(0,0,0,.35); padding:0; }
+  .sm:hover, .sm.hl { transform:scale(1.35); z-index:5; }
+  .ringlab { background:var(--card); color:var(--fg); font-size:11px; font-weight:700; padding:1px 7px; border-radius:99px; box-shadow:var(--shadow); pointer-events:none; }
+  body.place-open .cm { display:none; }
+  .method { color:var(--muted); font-size:12px; margin:0; }
+
   /* Carte */
   .maptools { position:absolute; top:12px; left:12px; display:flex; gap:8px; z-index:2; }
   .tool { border:0; background:var(--card); color:var(--fg); box-shadow:var(--shadow); padding:7px 12px; border-radius:99px; font-weight:600; font-size:13px; display:flex; gap:6px; align-items:center; }
@@ -255,6 +293,9 @@ $("theme").addEventListener("click", () => {
 
 const EMPTY = { type: "FeatureCollection", features: [] };
 map.on("load", () => {
+  map.addSource("rings", { type: "geojson", data: EMPTY });
+  map.addLayer({ id: "rings-fill", type: "fill", source: "rings", paint: { "fill-color": "#0e7c66", "fill-opacity": 0.05 } });
+  map.addLayer({ id: "rings-line", type: "line", source: "rings", paint: { "line-color": "#0e7c66", "line-width": 1.6, "line-dasharray": [2, 2] } });
   map.addSource("bikes", { type: "geojson", data: EMPTY });
   map.addLayer({
     id: "bikes", type: "circle", source: "bikes", minzoom: 9.5,
@@ -409,6 +450,8 @@ let pin = null, current = null;
 
 async function selectPlace(p) {
   current = p;
+  document.body.classList.add("place-open");
+  clearStudy();
   pin?.remove();
   pin = new maplibregl.Marker({ color: "#14202b" }).setLngLat([p.lon, p.lat]).addTo(map);
   map.flyTo({ center: [p.lon, p.lat], zoom: p.zoom || 14, speed: 1.4 });
@@ -433,7 +476,7 @@ function header(p) {
     h("div", { class: "place-sub" }, p.sub || (p.kind === "ville" ? "Ville du Nord" : "")));
 }
 function backToOverview() {
-  current = null; pin?.remove(); pin = null;
+  current = null; document.body.classList.remove("place-open"); clearStudy(); pin?.remove(); pin = null;
   $("place").hidden = true; $("overview").hidden = false; input.value = "";
   map.flyTo({ center: [3.05, 50.55], zoom: 8.6 });
 }
@@ -492,7 +535,199 @@ function renderPlace(p, d) {
     }) : h("div", { class: "muted" }, "Pas de vélos en libre-service connus ici (le service V'Lille couvre la métropole lilloise).")));
 
   if (partial.length) out.push(h("div", { class: "warn" }, "Certaines sources ne répondent pas, le reste est à jour."));
+  out.splice(2, 0, h("div", { id: "study", style: "display:flex;flex-direction:column;gap:16px" }, h("div", { class: "card" }, h("p", { class: "muted", style: "margin:0" }, "Étude du quartier en cours…"))));
   $("place").replaceChildren(...out);
+  loadStudy(p);
+}
+
+// ---------- Étude du quartier ----------
+const KIND = {
+  metro: ["🚇", "Métro"], tram: ["🚊", "Tram"], train: ["🚆", "Gare"], bus: ["🚌", "Bus"], parking: ["🅿️", "Parking"],
+  maternelle: ["🧸", "Maternelle"], primaire: ["🎒", "Élémentaire"], college: ["📚", "Collège"], lycee: ["🎓", "Lycée"],
+  creche: ["👶", "Crèche"], pharmacie: ["💊", "Pharmacie"], hopital: ["🏥", "Hôpital / clinique"], medecin: ["🩺", "Médecin"],
+  supermarche: ["🛒", "Supermarché"], boulangerie: ["🥖", "Boulangerie"], marche: ["🧺", "Marché"],
+  proximite: ["🏪", "Commerce de proximité"], entreprise: ["🏢", "Entreprise"],
+};
+const CAT = {
+  transport: ["🚉", "#2b6cb0"], schools: ["🏫", "#7b3fc4"], childcare: ["👶", "#d6568a"],
+  health: ["⚕️", "#d64545"], shops: ["🛍️", "#d98a00"], jobs: ["🏢", "#455a64"],
+};
+const STATUS = {
+  good: ["Très proche", "#1f9d6b"], ok: ["Proche", "#e0a100"], far: ["Un peu loin", "#f57c00"],
+  none: ["Rien à 15 min", "#8a97a3"], unknown: ["Indisponible", "#8a97a3"],
+};
+const ALL_CATS = ["transport", "schools", "childcare", "health", "shops", "jobs"];
+const PERSONAS = [
+  { id: "all", label: "Tout", cats: ALL_CATS },
+  { id: "family", label: "👨‍👩‍👧 Famille", cats: ["schools", "childcare", "health", "shops"] },
+  { id: "nocar", label: "🚶 Sans voiture", cats: ["transport", "shops", "health"],
+    kinds: ["metro", "tram", "train", "bus", "pharmacie", "hopital", "medecin", "supermarche", "boulangerie", "marche", "proximite"] },
+  { id: "car", label: "🚗 Avec voiture", cats: ["transport", "shops", "health"],
+    kinds: ["parking", "supermarche", "pharmacie", "hopital", "medecin"] },
+  { id: "work", label: "💼 Je travaille ici", cats: ["transport", "jobs", "shops"] },
+  { id: "senior", label: "🧓 Senior", cats: ["health", "shops", "transport"] },
+];
+const WALK_M = 80 / 1.3; // mètres à vol d'oiseau pour une minute de marche
+
+const S = { data: null, persona: "all", cats: new Set(ALL_CATS), hidden: new Set(), maxWalk: 15, open: new Set(), full: new Set(),
+            markers: [], rings: [], popup: null };
+
+function clearStudy() {
+  S.markers.forEach((m) => m.remove()); S.rings.forEach((m) => m.remove());
+  S.markers = []; S.rings = []; S.popup?.remove(); S.data = null;
+  map.getSource("rings")?.setData(EMPTY);
+}
+
+function circle(lat, lon, r, n = 72) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * 2 * Math.PI, dLat = (r * Math.cos(a)) / 111320, dLon = (r * Math.sin(a)) / (111320 * Math.cos((lat * Math.PI) / 180));
+    pts.push([lon + dLon, lat + dLat]);
+  }
+  return pts;
+}
+
+async function loadStudy(p) {
+  const mount = $("study");
+  S.data = null; S.open = new Set(); S.full = new Set();
+  applyPersona("all", false);
+  try {
+    const d = await get(`/api/study?lat=${p.lat}&lon=${p.lon}&radius=1000`);
+    if (current !== p) return;
+    S.data = d;
+    renderStudy();
+    drawRings(true);
+  } catch (e) {
+    if (current === p) mount.replaceChildren(h("div", { class: "warn" }, "L'étude du quartier est indisponible pour le moment (sources publiques injoignables)."));
+  }
+}
+
+function applyPersona(id, render = true) {
+  const per = PERSONAS.find((x) => x.id === id);
+  S.persona = id;
+  S.cats = new Set(per.cats);
+  S.hidden = new Set(per.kinds ? Object.keys(KIND).filter((k) => !per.kinds.includes(k)) : []);
+  if (render && S.data) { renderStudy(); }
+}
+
+const visible = (cat) => cat.items.filter((i) => i.walk_min <= S.maxWalk && !S.hidden.has(i.kind));
+
+function summaryLines() {
+  const lines = [], byId = Object.fromEntries(S.data.categories.map((c) => [c.id, c]));
+  const near = (c, kinds) => c.items.filter((i) => (!kinds || kinds.includes(i.kind)) && i.walk_min <= S.maxWalk);
+  const add = (ico, text) => lines.push(h("li", {}, h("span", { class: "ic" }, ico), h("span", {}, text)));
+  const n = (c, kinds) => near(c, kinds).length;
+  for (const id of ALL_CATS) {
+    if (!S.cats.has(id)) continue;
+    const c = byId[id];
+    if (!c.available) { add("⚠️", `${c.label} : source indisponible.`); continue; }
+    if (id === "transport") {
+      const heavy = near(c, ["metro", "tram", "train"])[0];
+      add("🚇", heavy ? `${KIND[heavy.kind][1]} ${heavy.name} à ${heavy.walk_min} min à pied.` : `Pas de métro, tram ni gare à moins de ${S.maxWalk} min.`);
+      add("🚌", `${n(c, ["bus"])} arrêt(s) de bus, ${n(c, ["parking"])} parking(s) à moins de ${S.maxWalk} min.`);
+    } else if (id === "schools") {
+      add("🎒", `Écoles à moins de ${S.maxWalk} min : ${n(c, ["maternelle"])} maternelle(s), ${n(c, ["primaire"])} élémentaire(s), ${n(c, ["college"])} collège(s), ${n(c, ["lycee"])} lycée(s).`);
+    } else if (id === "childcare") {
+      add("👶", `${n(c)} crèche(s) ou structure(s) petite enfance à moins de ${S.maxWalk} min.`);
+    } else if (id === "health") {
+      const ph = near(c, ["pharmacie"])[0], ho = near(c, ["hopital"])[0];
+      add("💊", ph ? `Pharmacie à ${ph.walk_min} min.` : `Pas de pharmacie à moins de ${S.maxWalk} min.`);
+      add("🏥", ho ? `${ho.name} à ${ho.walk_min} min.` : `Pas d'hôpital ni de clinique à moins de ${S.maxWalk} min.`);
+    } else if (id === "shops") {
+      const sm = near(c, ["supermarche"])[0];
+      add("🛒", sm ? `Supermarché à ${sm.walk_min} min, ${n(c, ["boulangerie"])} boulangerie(s) et ${n(c, ["proximite"])} commerce(s) de proximité.` : `Pas de supermarché à moins de ${S.maxWalk} min.`);
+    } else if (id === "jobs") {
+      add("🏢", `${n(c)} entreprise(s) trouvée(s) à moins de ${S.maxWalk} min (jusqu'à 25 affichées).`);
+    }
+  }
+  return lines;
+}
+
+function renderStudy() {
+  const d = S.data, mount = $("study");
+  const head = h("div", { class: "card" },
+    h("div", { class: "study-head" }, h("h2", { style: "margin:0" }, "Étude du quartier"),
+      h("div", { class: "seg", role: "group", "aria-label": "Temps à pied" },
+        [5, 10, 15].map((m) => h("button", { type: "button", "aria-pressed": String(S.maxWalk === m), onclick: () => { S.maxWalk = m; renderStudy(); drawRings(true); } }, `${m} min`)))),
+    h("p", { class: "muted", style: "margin:6px 0 10px" }, "À pied, à partir du repère noir. Choisis ton profil pour afficher l'essentiel."),
+    h("div", { class: "chips-row" }, PERSONAS.map((x) => h("button", { class: "opt", type: "button", "aria-pressed": String(S.persona === x.id), onclick: () => { applyPersona(x.id); } }, x.label))));
+  const sum = h("div", { class: "card" }, h("h2", {}, "En résumé"), h("ul", { class: "summary" }, summaryLines()));
+  const cards = d.categories.map((c) => catCard(c));
+  const method = h("p", { class: "method" }, `Distances à vol d'oiseau. Temps à pied estimé : distance × ${d.walk.detour} ÷ ${d.walk.m_per_min} m/min. Sources : OpenStreetMap, annuaire de l'éducation, SIRENE.`);
+  const warn = d.partial.length ? h("div", { class: "warn" }, "Certaines sources ne répondent pas : les catégories concernées sont marquées « Indisponible ».") : null;
+  mount.replaceChildren(head, sum, ...cards, warn, method);
+  drawMarkers();
+}
+
+function catCard(c) {
+  const [ico, color] = CAT[c.id], on = S.cats.has(c.id);
+  const items = visible(c), st = STATUS[c.status];
+  const total = items.length;
+  const card = h("div", { class: "catcard", "data-on": String(on), style: `--cc:${color}` });
+  const toggle = () => { on ? S.cats.delete(c.id) : S.cats.add(c.id); S.persona = "custom"; renderStudy(); };
+  card.append(h("button", { class: "cathead", type: "button", onclick: toggle, "aria-pressed": String(on), "aria-label": `${c.label} : afficher ou masquer sur la carte` },
+    h("span", { class: "ico" }, ico),
+    h("span", { class: "t" }, c.label, h("span", { class: "s" }, c.available ? (c.nearest_walk_min != null ? `le plus proche : ${c.nearest_walk_min} min à pied` : "aucun résultat") : "source indisponible")),
+    h("span", { class: "badge", style: `background:${st[1]}` }, c.available ? (total ? `${total} · ≤ ${S.maxWalk} min` : st[0]) : st[0]),
+    h("span", { class: "eye" }, on ? "✓" : "")));
+  if (!on || !c.available) return card;
+  const body = h("div", { class: "catbody" });
+  const kinds = Object.keys(c.counts).filter((k) => c.counts[k] > 0);
+  if (kinds.length > 1) body.append(h("div", { class: "kchips" }, kinds.map((k) =>
+    h("button", { class: "kchip", type: "button", "aria-pressed": String(!S.hidden.has(k)), onclick: () => { S.hidden.has(k) ? S.hidden.delete(k) : S.hidden.add(k); S.persona = "custom"; renderStudy(); } },
+      `${KIND[k][0]} ${KIND[k][1]} ${c.counts[k]}`))));
+  const shown = S.full.has(c.id) ? items : items.slice(0, 6);
+  if (!items.length) body.append(h("p", { class: "muted", style: "margin:0" }, `Rien à moins de ${S.maxWalk} min. Essaie 15 min.`));
+  for (const i of shown) {
+    body.append(h("button", { class: "item", type: "button", "data-id": i.id, onclick: () => focusItem(i), onmouseenter: () => hl(i.id, true), onmouseleave: () => hl(i.id, false) },
+      h("span", {}, KIND[i.kind][0]),
+      h("span", { class: "nm" }, i.name, h("span", { class: "dt" }, [KIND[i.kind][1], i.detail].filter(Boolean).join(" · "))),
+      h("span", { class: "wk" }, `${i.walk_min} min`, h("small", {}, `${i.distance_m} m`))));
+  }
+  if (items.length > 6) body.append(h("button", { class: "more", type: "button", onclick: () => { S.full.has(c.id) ? S.full.delete(c.id) : S.full.add(c.id); renderStudy(); } },
+    S.full.has(c.id) ? "Réduire" : `Voir les ${items.length}`));
+  card.append(body);
+  return card;
+}
+
+function hl(id, on) {
+  S.markers.forEach((m) => m.getElement().classList.toggle("hl", on && m.getElement().dataset.id === id));
+}
+
+function itemPopup(i) {
+  const box = h("div", {}, h("strong", {}, `${KIND[i.kind][0]} ${i.name}`),
+    h("div", { style: "color:#62707d;margin-top:2px" }, [KIND[i.kind][1], i.detail].filter(Boolean).join(" · ")),
+    h("div", { style: "margin-top:4px;font-weight:600" }, `${i.walk_min} min à pied · ${i.distance_m} m`));
+  S.popup?.remove();
+  S.popup = new maplibregl.Popup({ offset: 16 }).setLngLat([i.lon, i.lat]).setDOMContent(box).addTo(map);
+}
+function focusItem(i) { map.flyTo({ center: [i.lon, i.lat], zoom: Math.max(map.getZoom(), 16), speed: 1.3 }); itemPopup(i); }
+
+function drawMarkers() {
+  S.markers.forEach((m) => m.remove()); S.markers = [];
+  for (const c of S.data.categories) {
+    if (!S.cats.has(c.id) || !c.available) continue;
+    for (const i of visible(c)) {
+      const el = h("button", { class: "sm", type: "button", "data-id": i.id, style: `background:${CAT[c.id][1]}`, title: `${i.name} · ${i.walk_min} min`, "aria-label": `${KIND[i.kind][1]} ${i.name}, ${i.walk_min} minutes à pied`, onclick: (e) => { e.stopPropagation(); itemPopup(i); } }, KIND[i.kind][0]);
+      S.markers.push(new maplibregl.Marker({ element: el }).setLngLat([i.lon, i.lat]).addTo(map));
+    }
+  }
+}
+
+function drawRings(fit) {
+  const { lat, lon } = S.data.center;
+  S.rings.forEach((m) => m.remove()); S.rings = [];
+  const mins = [5, 10, 15].filter((m) => m <= S.maxWalk);
+  map.getSource("rings")?.setData({ type: "FeatureCollection", features: mins.map((m) => ({ type: "Feature", properties: { m }, geometry: { type: "Polygon", coordinates: [circle(lat, lon, m * WALK_M)] } })) });
+  for (const m of mins) {
+    const top = circle(lat, lon, m * WALK_M)[0];
+    S.rings.push(new maplibregl.Marker({ element: h("span", { class: "ringlab" }, `${m} min`), anchor: "bottom" }).setLngLat(top).addTo(map));
+  }
+  if (fit) {
+    const r = S.maxWalk * WALK_M * 1.15, ring = circle(lat, lon, r, 8);
+    const b = ring.reduce((bb, pt) => bb.extend(pt), new maplibregl.LngLatBounds(ring[0], ring[0]));
+    map.fitBounds(b, { padding: { top: 40, bottom: 40, left: 40, right: 40 }, duration: 900, maxZoom: 17 });
+  }
 }
 </script>
 </body>
