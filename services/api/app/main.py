@@ -12,6 +12,7 @@ from psycopg_pool import ConnectionPool
 from .geo import feature_collection, jsonable_rows
 from .health import build_report
 from .logging_setup import setup_logging
+from .metrics import install_metrics
 
 setup_logging("api")
 
@@ -27,6 +28,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Nord Live API", version="0.1.0", lifespan=lifespan)
+install_metrics(app)
 
 
 def query(sql: str, params: dict | None = None) -> list[dict]:
