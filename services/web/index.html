@@ -162,7 +162,7 @@
     </div>
     <div id="place" hidden></div>
     <p class="foot">Sources : V'Lille (MEL), Open-Meteo, Géorisques, VigiEau, DVF, Base Adresse Nationale.
-      Fond de carte © OpenStreetMap, © CARTO. Mise à jour des vélos toutes les 30 s.</p>
+      Fond de carte © IGN. Mise à jour des vélos toutes les 30 s.</p>
   </aside>
 
   <div class="mapwrap">
@@ -227,19 +227,17 @@ try { theme = localStorage.getItem("nl-theme") || (matchMedia("(prefers-color-sc
 document.documentElement.dataset.theme = theme;
 
 // ---------- Carte ----------
-const tiles = (style) => ["a", "b", "c", "d"].map((s) => `https://${s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}@2x.png`);
+const IGN_TILES = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +
+  "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png" +
+  "&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
+const DARK = { "raster-brightness-max": 0.38, "raster-saturation": -0.6, "raster-contrast": 0.1 };
+const LIGHT = { "raster-brightness-max": 1, "raster-saturation": -0.25, "raster-contrast": 0 };
 const map = new maplibregl.Map({
   container: "map", center: [3.05, 50.55], zoom: 8.6, attributionControl: { compact: true },
   style: {
     version: 8,
-    sources: {
-      light: { type: "raster", tiles: tiles("rastertiles/voyager"), tileSize: 256, attribution: "© OpenStreetMap, © CARTO" },
-      dark: { type: "raster", tiles: tiles("dark_all"), tileSize: 256, attribution: "© OpenStreetMap, © CARTO" },
-    },
-    layers: [
-      { id: "light", type: "raster", source: "light", layout: { visibility: theme === "light" ? "visible" : "none" } },
-      { id: "dark", type: "raster", source: "dark", layout: { visibility: theme === "dark" ? "visible" : "none" } },
-    ],
+    sources: { base: { type: "raster", tiles: [IGN_TILES], tileSize: 256, maxzoom: 18, attribution: "© IGN, Plan IGN v2" } },
+    layers: [{ id: "base", type: "raster", source: "base", paint: theme === "dark" ? DARK : LIGHT }],
   },
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -252,8 +250,7 @@ $("theme").addEventListener("click", () => {
   theme = theme === "light" ? "dark" : "light";
   document.documentElement.dataset.theme = theme;
   try { localStorage.setItem("nl-theme", theme); } catch (e) {}
-  map.setLayoutProperty("light", "visibility", theme === "light" ? "visible" : "none");
-  map.setLayoutProperty("dark", "visibility", theme === "dark" ? "visible" : "none");
+  for (const [k, v] of Object.entries(theme === "dark" ? DARK : LIGHT)) map.setPaintProperty("base", k, v);
 });
 
 const EMPTY = { type: "FeatureCollection", features: [] };
