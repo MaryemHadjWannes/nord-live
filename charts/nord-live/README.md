@@ -8,3 +8,5 @@ helm install nord-live charts/nord-live -n apps
 ```
 
 Les valeurs (images, adresse Kafka, base) sont dans `values.yaml`.
+
+Une fois déployé : http://nord-live.localtest.me:8080
