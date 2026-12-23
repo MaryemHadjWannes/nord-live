@@ -19,8 +19,8 @@ jobs:
       matrix:
         service: [producer, consumer, api, web]
     steps:
-      - uses: actions/checkout@v4
-      - uses: hadolint/hadolint-action@v3.1.0
+      - uses: actions/checkout@v7
+      - uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: services/${{ matrix.service }}/Dockerfile
           config: .hadolint.yaml

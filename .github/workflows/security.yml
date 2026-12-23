@@ -15,7 +15,7 @@ jobs:
     name: Trivy (dépôt)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Dépendances et configuration : échoue sur CRITICAL.
       - uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -43,7 +43,7 @@ jobs:
       matrix:
         service: [producer, consumer, api, web]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t nord-live-${{ matrix.service }}:scan services/${{ matrix.service }}
       - uses: aquasecurity/trivy-action@v0.36.0
         with:
