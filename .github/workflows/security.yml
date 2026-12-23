@@ -1,0 +1,53 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  trivy-fs:
+    name: Trivy (dépôt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Dépendances et configuration : échoue sur CRITICAL.
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      # Même scan, affiché à titre d'information pour HIGH.
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+
+  trivy-images:
+    name: Trivy (image ${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [producer, consumer, api, web]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t nord-live-${{ matrix.service }}:scan services/${{ matrix.service }}
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: nord-live-${{ matrix.service }}:scan
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
