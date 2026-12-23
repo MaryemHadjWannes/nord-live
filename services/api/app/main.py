@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Query
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-from . import georisques, vigieau
+from . import georisques, study, vigieau
 from .geo import feature_collection, jsonable_rows
 from .health import build_report
 from .history import HISTORY_SQL, build_series
@@ -134,6 +134,16 @@ def water(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-18
     except Exception:
         log.warning("VigiEau indisponible", exc_info=True)
         raise HTTPException(status_code=502, detail="source VigiEau indisponible") from None
+
+
+@app.get("/api/study")
+def study_route(
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+    radius: int = Query(1000, ge=200, le=2000),
+):
+    """Ce qu'il y a autour d'une adresse : transports, écoles, crèches, santé, commerces, entreprises."""
+    return study.fetch_study(lat, lon, radius)
 
 
 @app.get("/api/nearby")
