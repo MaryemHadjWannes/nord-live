@@ -58,9 +58,9 @@ Hub'Eau : `ENABLE_HUBEAU=true make up` pour l'activer.
 Les URLs et noms de champs ont été écrits d'après la documentation publique, mais n'ont pas pu être
 testés en direct pendant le développement.
 
-- **V'Lille** : l'URL est dans `VLILLE_URL` (voir `services/producer/app/sources.py`). Si
-  `make logs` affiche `vlille: 0 enregistrements`, ouvre l'URL dans le navigateur, regarde les noms de
-  champs dans `properties`, et ajoute-les dans `parse_vlille`.
+- **V'Lille** : lance `make check-sources`. Le script affiche les champs reçus et ceux qui manquent.
+  Si besoin, ajoute les noms réels dans `VLILLE_FIELDS` (`services/producer/app/sources.py`). Le
+  producteur écrit aussi un avertissement dans les logs si les champs ne sont pas reconnus.
 - **Hub'Eau** : les filtres `code_departement` et `en_service` de l'API stations sont à confirmer.
 
 ## Structure

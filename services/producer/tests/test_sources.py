@@ -89,3 +89,16 @@ def test_hubeau_latest_value_per_station():
 def test_config_empty_vlille_url_falls_back_to_default(monkeypatch):
     monkeypatch.setenv("VLILLE_URL", "")
     assert sources.Config.from_env().vlille_url == sources.DEFAULT_VLILLE_URL
+
+
+def test_missing_vlille_fields_all_present():
+    assert sources.missing_vlille_fields(VLILLE_SAMPLE) == []
+
+
+def test_missing_vlille_fields_reports_unknown_schema():
+    payload = {"features": [{"properties": {"ident": 1, "nom": "A", "etat": "ok", "velos": 3}}]}
+    assert sources.missing_vlille_fields(payload) == ["bikes", "docks"]
+
+
+def test_missing_vlille_fields_empty_payload():
+    assert sources.missing_vlille_fields({}) == list(sources.VLILLE_FIELDS)
