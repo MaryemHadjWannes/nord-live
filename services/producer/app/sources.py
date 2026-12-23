@@ -14,11 +14,19 @@ log = logging.getLogger(__name__)
 
 CITIES = {
     "Lille": (50.6292, 3.0573),
-    "Cambrai": (50.1759, 3.2349),
-    "Valenciennes": (50.3591, 3.5236),
-    "Douai": (50.3705, 3.0800),
-    "Arras": (50.2910, 2.7775),
+    "Roubaix": (50.6942, 3.1746),
+    "Tourcoing": (50.7236, 3.1612),
+    "Villeneuve-d'Ascq": (50.6233, 3.1450),
     "Dunkerque": (51.0344, 2.3768),
+    "Calais": (50.9513, 1.8587),
+    "Valenciennes": (50.3591, 3.5236),
+    "Maubeuge": (50.2775, 3.9734),
+    "Douai": (50.3705, 3.0800),
+    "Cambrai": (50.1759, 3.2349),
+    "Arras": (50.2910, 2.7775),
+    "Lens": (50.4325, 2.8330),
+    "Béthune": (50.5300, 2.6400),
+    "Saint-Omer": (50.7500, 2.2520),
 }
 
 DEFAULT_VLILLE_URL = (
