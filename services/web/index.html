@@ -3,265 +3,499 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nord Live</title>
+<title>Nord Live · le Nord en temps réel</title>
+<meta name="description" content="Vélos V'Lille, météo, air, risques, restrictions d'eau et prix de l'immobilier dans le Nord.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-  :root { --bg:#fff; --fg:#1b1f23; --muted:#5b6670; --line:#d9dee3; --accent:#0b6e4f; }
-  * { box-sizing: border-box; }
-  html, body { margin:0; height:100%; font:14px/1.45 system-ui, sans-serif; color:var(--fg); }
-  #app { display:grid; grid-template-columns: 340px 1fr; height:100%; }
-  aside { padding:16px; border-right:1px solid var(--line); overflow:auto; background:var(--bg); }
-  h1 { font-size:18px; margin:0 0 4px; }
-  .sub { color:var(--muted); margin:0 0 16px; }
-  form { display:flex; gap:6px; }
-  input { flex:1; padding:8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
-  button { padding:8px 12px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
-  #results { list-style:none; margin:8px 0 0; padding:0; }
-  #results li { padding:6px 8px; border-radius:6px; cursor:pointer; }
-  #results li:hover { background:#eef3f1; }
-  section { margin-top:18px; }
-  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 6px; }
-  table { width:100%; border-collapse:collapse; }
-  td { padding:3px 0; border-bottom:1px solid var(--line); }
-  td:last-child { text-align:right; }
-  .legend { display:flex; gap:10px; margin-top:16px; color:var(--muted); font-size:12px; }
-  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
-  #map { width:100%; height:100%; }
+  :root {
+    --bg:#f3f6f8; --card:#fff; --fg:#14202b; --muted:#62707d; --line:#e3e8ec; --soft:#eef3f6;
+    --accent:#0e7c66; --accent-fg:#fff; --shadow:0 1px 2px rgba(20,32,43,.06), 0 4px 14px rgba(20,32,43,.06);
+    --good:#1f9d6b; --warn:#e69b00; --bad:#d64545; --top:#0f2a3d;
+  }
+  [data-theme="dark"] {
+    --bg:#0e1620; --card:#17222e; --fg:#e8eef3; --muted:#9aa9b6; --line:#263544; --soft:#1e2c3a;
+    --accent:#2dd4a7; --accent-fg:#06281f; --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.35);
+    --top:#0a111a;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; }
+  body { font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+         color:var(--fg); background:var(--bg); display:flex; flex-direction:column; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* Barre du haut */
+  .top { background:var(--top); color:#fff; display:flex; align-items:center; gap:18px; padding:10px 18px; z-index:5; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; letter-spacing:-.01em; white-space:nowrap; }
+  .logo { width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,#2dd4a7,#2b8cff); display:grid; place-items:center; }
+  .logo i { width:10px; height:10px; border-radius:50%; background:#fff; box-shadow:0 0 0 4px rgba(255,255,255,.3); }
+  .brand small { display:block; font-weight:400; font-size:11px; opacity:.7; letter-spacing:0; margin-top:-2px; }
+  .searchbox { position:relative; flex:1; max-width:520px; }
+  .searchbox input { width:100%; padding:10px 14px 10px 38px; border-radius:12px; border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.1); color:#fff; font:inherit; }
+  .searchbox input::placeholder { color:rgba(255,255,255,.6); }
+  .searchbox input:focus { background:#fff; color:#14202b; outline:none; }
+  .searchbox svg { position:absolute; left:12px; top:11px; opacity:.7; pointer-events:none; }
+  .searchbox:focus-within svg { color:#14202b; }
+  #suggest { position:absolute; left:0; right:0; top:46px; margin:0; padding:6px; list-style:none; background:var(--card); color:var(--fg);
+    border-radius:12px; box-shadow:var(--shadow); max-height:60vh; overflow:auto; z-index:20; }
+  #suggest li { padding:8px 10px; border-radius:8px; cursor:pointer; display:flex; gap:8px; align-items:baseline; }
+  #suggest li[aria-selected="true"], #suggest li:hover { background:var(--soft); }
+  #suggest .ctx { color:var(--muted); font-size:12px; }
+  .spacer { flex:1; }
+  .pills { display:flex; gap:8px; }
+  .pill { display:flex; align-items:center; gap:6px; font-size:12px; padding:4px 10px; border-radius:99px; background:rgba(255,255,255,.1); white-space:nowrap; }
+  .pill i { width:8px; height:8px; border-radius:50%; background:#8a97a3; }
+  .pill.ok i { background:#3ddc97; box-shadow:0 0 0 3px rgba(61,220,151,.25); }
+  .pill.stale i { background:#ffb020; }
+  .iconbtn { border:0; background:rgba(255,255,255,.1); color:#fff; width:36px; height:36px; border-radius:10px; display:grid; place-items:center; }
+  .iconbtn:hover { background:rgba(255,255,255,.2); }
+
+  /* Corps */
+  .app { flex:1; min-height:0; display:grid; grid-template-columns:400px 1fr; }
+  .panel { overflow:auto; padding:16px; display:flex; flex-direction:column; gap:16px; background:var(--bg); }
+  .mapwrap { position:relative; min-height:0; }
+  #map { position:absolute; inset:0; }
+
+  .card { background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:14px 16px; }
+  h2 { margin:0 0 10px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; }
   .muted { color:var(--muted); }
-  fieldset { border:1px solid var(--line); border-radius:6px; margin:14px 0 0; padding:6px 10px 8px; }
-  legend { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:0 4px; }
-  fieldset label { display:block; padding:2px 0; cursor:pointer; }
-  .note { color:var(--muted); font-size:12px; margin-top:8px; }
-  @media (max-width: 800px) { #app { grid-template-columns:1fr; grid-template-rows: auto 60vh; } }
+
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .kpi { background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:12px; }
+  .kpi b { display:block; font-size:22px; letter-spacing:-.02em; }
+  .kpi span { color:var(--muted); font-size:12px; }
+
+  .cities { display:flex; flex-direction:column; gap:2px; }
+  .city { display:grid; grid-template-columns:28px 1fr auto auto; align-items:center; gap:10px; width:100%; text-align:left;
+    padding:9px 8px; border:0; background:none; border-radius:10px; }
+  .city:hover { background:var(--soft); }
+  .city .ico { font-size:20px; }
+  .city .nm { font-weight:600; }
+  .city .sub { color:var(--muted); font-size:12px; display:block; font-weight:400; }
+  .city .t { font-weight:700; font-size:16px; min-width:44px; text-align:right; }
+  .badge { font-size:11px; font-weight:600; padding:2px 8px; border-radius:99px; color:#fff; white-space:nowrap; }
+
+  #place { display:flex; flex-direction:column; gap:16px; }
+  #map.compact .cm span { display:none; }
+  .back { border:0; background:none; color:var(--accent); padding:0; font-weight:600; align-self:flex-start; }
+  .place-title { font-size:20px; font-weight:700; letter-spacing:-.01em; margin:2px 0 0; }
+  .place-sub { color:var(--muted); font-size:13px; }
+
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tile { background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:12px 14px; min-height:92px; }
+  .tile .lab { color:var(--muted); font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+  .tile .big { font-size:26px; font-weight:700; letter-spacing:-.02em; margin-top:2px; }
+  .tile .big small { font-size:13px; font-weight:500; color:var(--muted); }
+  .tile .note { color:var(--muted); font-size:12px; margin-top:2px; }
+  .gauge { height:6px; border-radius:99px; margin-top:8px; background:linear-gradient(90deg,#1f9d6b,#8bc34a,#f4b400,#f57c00,#e53935,#8e24aa); position:relative; }
+  .gauge i { position:absolute; top:-4px; width:4px; height:14px; border-radius:3px; background:var(--fg); box-shadow:0 0 0 2px var(--card); }
+  .na { color:var(--muted); font-size:13px; margin-top:8px; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { background:var(--soft); border-radius:99px; padding:4px 10px; font-size:12.5px; }
+
+  .st { padding:9px 0; border-top:1px solid var(--line); }
+  .st:first-child { border-top:0; padding-top:0; }
+  .st-top { display:flex; justify-content:space-between; gap:10px; }
+  .st-top b { font-weight:600; }
+  .st-top span { color:var(--muted); white-space:nowrap; }
+  .bar { height:6px; border-radius:99px; background:var(--soft); margin-top:6px; overflow:hidden; }
+  .bar i { display:block; height:100%; border-radius:99px; }
+  .st-n { font-size:12px; color:var(--muted); margin-top:3px; }
+
+  .warn { background:#fff6e0; color:#7a5200; border-radius:10px; padding:8px 10px; font-size:12.5px; }
+  [data-theme="dark"] .warn { background:#3a2f12; color:#ffd88a; }
+  .foot { color:var(--muted); font-size:12px; margin-top:auto; }
+  .foot a { color:inherit; }
+
+  /* Carte */
+  .maptools { position:absolute; top:12px; left:12px; display:flex; gap:8px; z-index:2; }
+  .tool { border:0; background:var(--card); color:var(--fg); box-shadow:var(--shadow); padding:7px 12px; border-radius:99px; font-weight:600; font-size:13px; display:flex; gap:6px; align-items:center; }
+  .tool[aria-pressed="false"] { opacity:.55; }
+  .tool .d { width:10px; height:10px; border-radius:50%; }
+  .legend { position:absolute; left:12px; bottom:28px; z-index:2; padding:10px 14px; font-size:12px; }
+  .legend div { display:flex; align-items:center; gap:8px; margin:2px 0; }
+  .legend .d { width:11px; height:11px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.15); }
+  .legend b { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); display:block; margin-bottom:3px; }
+
+  .cm { border:0; padding:4px 9px 4px 6px; border-radius:99px; background:var(--card); color:var(--fg); box-shadow:var(--shadow); font-weight:700; font-size:13px; display:flex; gap:4px; align-items:center; white-space:nowrap; }
+  .cm:hover { transform:scale(1.06); }
+  .cm span { font-weight:500; font-size:12px; color:var(--muted); }
+  .maplibregl-popup-content { border-radius:12px; padding:12px 14px; font:inherit; color:#14202b; box-shadow:0 6px 24px rgba(0,0,0,.2); min-width:180px; }
+
+  /* Mobile : la carte en haut, le panneau en feuille */
+  @media (max-width:860px) {
+    .top { flex-wrap:wrap; gap:10px; padding:10px 12px; }
+    .brand small, .pills { display:none; }
+    .searchbox { order:3; max-width:none; flex-basis:100%; }
+    .app { grid-template-columns:1fr; grid-template-rows:45vh 1fr; }
+    .mapwrap { order:-1; }
+    .panel { padding:12px; }
+    .legend { display:none; }
+  }
 </style>
 </head>
 <body>
-<div id="app">
-  <aside>
-    <h1>Nord Live</h1>
-    <p class="sub">Données publiques du Nord, en temps réel.</p>
-    <form id="search">
-      <input id="q" type="search" placeholder="Une adresse dans le Nord" autocomplete="off" aria-label="Adresse">
-      <button type="submit">Chercher</button>
-    </form>
-    <ul id="results"></ul>
-    <fieldset id="layers">
-      <legend>Couches</legend>
-      <label><input type="checkbox" data-layer="bikes" checked> Stations V'Lille (carte)</label>
-      <label><input type="checkbox" data-layer="weather" checked> Météo et air</label>
-      <label><input type="checkbox" data-layer="risks" checked> Risques naturels</label>
-      <label><input type="checkbox" data-layer="water" checked> Restrictions d'eau</label>
-      <label><input type="checkbox" data-layer="price" checked> Prix de l'immobilier</label>
-    </fieldset>
-    <section id="info" hidden>
-      <h2>Autour de l'adresse</h2>
-      <div id="info-body"></div>
-    </section>
-    <div class="legend" id="bike-legend">
-      <span><i class="dot" style="background:#c0392b"></i>0 vélo</span>
-      <span><i class="dot" style="background:#e6a100"></i>1 à 4</span>
-      <span><i class="dot" style="background:#0b6e4f"></i>5 et plus</span>
+<header class="top">
+  <div class="brand"><div class="logo"><i></i></div><div>Nord Live<small>le Nord en temps réel</small></div></div>
+  <div class="searchbox">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Chercher une adresse ou une ville du Nord…" autocomplete="off" aria-label="Adresse" role="combobox" aria-expanded="false" aria-controls="suggest">
+    <ul id="suggest" role="listbox" hidden></ul>
+  </div>
+  <div class="spacer"></div>
+  <div class="pills" id="pills" aria-label="Fraîcheur des données"></div>
+  <button class="iconbtn" id="theme" type="button" aria-label="Changer de thème" title="Clair / sombre">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<div class="app">
+  <aside class="panel" id="panel">
+    <div id="overview">
+      <div class="kpis" id="kpis"></div>
+      <div class="card" style="margin-top:16px">
+        <h2>Villes du Nord</h2>
+        <div class="cities" id="cities"><p class="muted">Chargement…</p></div>
+      </div>
     </div>
-    <p class="muted" style="margin-top:16px">Vélos V'Lille mis à jour toutes les 30 s. Fond de carte : © IGN.</p>
+    <div id="place" hidden></div>
+    <p class="foot">Sources : V'Lille (MEL), Open-Meteo, Géorisques, VigiEau, DVF, Base Adresse Nationale.
+      Fond de carte © OpenStreetMap, © CARTO. Mise à jour des vélos toutes les 30 s.</p>
   </aside>
-  <div id="map"></div>
+
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="maptools">
+      <button class="tool" id="t-bikes" type="button" aria-pressed="true"><i class="d" style="background:#1f9d6b"></i>Stations V'Lille</button>
+      <button class="tool" id="t-cities" type="button" aria-pressed="true">☀️ Villes</button>
+    </div>
+    <div class="card legend" id="legend">
+      <b>Vélos disponibles</b>
+      <div><i class="d" style="background:#d64545"></i>Station vide</div>
+      <div><i class="d" style="background:#e69b00"></i>1 à 4 vélos</div>
+      <div><i class="d" style="background:#1f9d6b"></i>5 vélos et plus</div>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
-const IGN_TILES = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +
-  "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png" +
-  "&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
+"use strict";
+// ---------- Outils ----------
+const $ = (id) => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return el;
+}
+const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); };
+const fmt = (n, d = 0) => (n == null ? "?" : Number(n).toFixed(d).replace(".", ","));
 
+const AQI = [
+  [20, "Bon", "#1f9d6b"], [40, "Correct", "#7cb342"], [60, "Moyen", "#e0a100"],
+  [80, "Mauvais", "#f57c00"], [100, "Très mauvais", "#e53935"], [Infinity, "Extrême", "#8e24aa"],
+];
+const aqiInfo = (v) => (v == null ? null : AQI.find(([max]) => v < max));
+
+// Codes météo WMO (Open-Meteo) -> icône et libellé
+function sky(code) {
+  if (code == null) return ["🌡️", "—"];
+  if (code === 0) return ["☀️", "Ciel dégagé"];
+  if (code <= 2) return ["⛅", "Peu nuageux"];
+  if (code === 3) return ["☁️", "Couvert"];
+  if (code <= 48) return ["🌫️", "Brouillard"];
+  if (code <= 57) return ["🌦️", "Bruine"];
+  if (code <= 67) return ["🌧️", "Pluie"];
+  if (code <= 77) return ["❄️", "Neige"];
+  if (code <= 82) return ["🌧️", "Averses"];
+  if (code <= 86) return ["🌨️", "Averses de neige"];
+  return ["⛈️", "Orage"];
+}
+const WATER = { vigilance: ["Vigilance", "#e0a100"], alerte: ["Alerte", "#f57c00"], alerte_renforcee: ["Alerte renforcée", "#e53935"], crise: ["Crise", "#8e24aa"] };
+const ago = (s) => (s == null ? "—" : s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`);
+
+// ---------- Thème ----------
+let theme = "light";
+try { theme = localStorage.getItem("nl-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) {}
+document.documentElement.dataset.theme = theme;
+
+// ---------- Carte ----------
+const tiles = (style) => ["a", "b", "c", "d"].map((s) => `https://${s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}@2x.png`);
 const map = new maplibregl.Map({
-  container: "map",
-  center: [3.06, 50.63],
-  zoom: 11,
+  container: "map", center: [3.05, 50.55], zoom: 8.6, attributionControl: { compact: true },
   style: {
     version: 8,
-    sources: { ign: { type: "raster", tiles: [IGN_TILES], tileSize: 256, attribution: "© IGN" } },
-    layers: [{ id: "ign", type: "raster", source: "ign" }],
+    sources: {
+      light: { type: "raster", tiles: tiles("rastertiles/voyager"), tileSize: 256, attribution: "© OpenStreetMap, © CARTO" },
+      dark: { type: "raster", tiles: tiles("dark_all"), tileSize: 256, attribution: "© OpenStreetMap, © CARTO" },
+    },
+    layers: [
+      { id: "light", type: "raster", source: "light", layout: { visibility: theme === "light" ? "visible" : "none" } },
+      { id: "dark", type: "raster", source: "dark", layout: { visibility: theme === "dark" ? "visible" : "none" } },
+    ],
   },
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+const sizeMarkers = () => $("map").classList.toggle("compact", map.getZoom() < 10);
+map.on("zoom", sizeMarkers);
+sizeMarkers();
+map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false }), "top-right");
+
+$("theme").addEventListener("click", () => {
+  theme = theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("nl-theme", theme); } catch (e) {}
+  map.setLayoutProperty("light", "visibility", theme === "light" ? "visible" : "none");
+  map.setLayoutProperty("dark", "visibility", theme === "dark" ? "visible" : "none");
+});
 
 const EMPTY = { type: "FeatureCollection", features: [] };
-
 map.on("load", () => {
   map.addSource("bikes", { type: "geojson", data: EMPTY });
   map.addLayer({
-    id: "bikes", type: "circle", source: "bikes",
+    id: "bikes", type: "circle", source: "bikes", minzoom: 9.5,
     paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 3, 14, 8],
-      "circle-color": ["case", ["<=", ["coalesce", ["get", "bikes"], 0], 0], "#c0392b",
-                       ["<", ["coalesce", ["get", "bikes"], 0], 5], "#e6a100", "#0b6e4f"],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 9.5, 3, 12, 5, 16, 11],
+      "circle-color": ["case", ["<=", ["coalesce", ["get", "bikes"], 0], 0], "#d64545",
+                       ["<", ["coalesce", ["get", "bikes"], 0], 5], "#e69b00", "#1f9d6b"],
       "circle-stroke-color": "#fff", "circle-stroke-width": 1.5,
     },
   });
   map.on("click", "bikes", (e) => {
     const p = e.features[0].properties;
-    const box = document.createElement("div");
-    const title = document.createElement("strong");
-    title.textContent = p.name || "Station";
-    const line = document.createElement("div");
-    line.textContent = `${p.bikes ?? "?"} vélos, ${p.docks ?? "?"} places libres`;
-    box.append(title, line);
+    const box = h("div", {}, h("strong", {}, p.name || "Station"),
+      h("div", { style: "color:#62707d;margin-top:2px" }, `${p.bikes ?? "?"} vélos · ${p.docks ?? "?"} places libres`));
     if (p.station_id) loadHistory(box, p.station_id);
-    new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(box).addTo(map);
+    new maplibregl.Popup({ offset: 8 }).setLngLat(e.lngLat).setDOMContent(box).addTo(map);
   });
   map.on("mouseenter", "bikes", () => (map.getCanvas().style.cursor = "pointer"));
   map.on("mouseleave", "bikes", () => (map.getCanvas().style.cursor = ""));
-  refreshBikes();
-  setInterval(refreshBikes, 30000);
+  refreshAll();
+  setInterval(refreshAll, 30000);
 });
 
-// Courbe des vélos sur 24 h, dessinée en SVG sans bibliothèque.
-async function loadHistory(box, stationId) {
+// Courbe des vélos sur 24 h (SVG, sans bibliothèque)
+async function loadHistory(box, id) {
   try {
-    const r = await fetch(`/api/bikes/${encodeURIComponent(stationId)}/history?hours=24`);
-    if (!r.ok) return;
-    const pts = (await r.json()).points;
+    const pts = (await get(`/api/bikes/${encodeURIComponent(id)}/history?hours=24`)).points;
     if (pts.length < 2) return;
-    const W = 220, H = 48, max = Math.max(...pts.map((p) => p.bikes), 1);
+    const W = 200, H = 44, max = Math.max(...pts.map((p) => p.bikes), 1);
     const t0 = Date.parse(pts[0].t), span = Math.max(Date.parse(pts.at(-1).t) - t0, 1);
-    const xy = pts.map((p) => `${((Date.parse(p.t) - t0) / span * W).toFixed(1)},${(H - p.bikes / max * H).toFixed(1)}`);
-    const ns = "http://www.w3.org/2000/svg";
+    const xy = pts.map((p) => [(Date.parse(p.t) - t0) / span * W, H - (p.bikes / max) * (H - 4) - 2]);
+    const ns = "http://www.w3.org/2000/svg", line = xy.map((q) => q.map((v) => v.toFixed(1)).join(",")).join(" ");
     const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("width", W);
-    svg.setAttribute("height", H);
-    svg.style.marginTop = "6px";
-    const line = document.createElementNS(ns, "polyline");
-    line.setAttribute("points", xy.join(" "));
-    line.setAttribute("fill", "none");
-    line.setAttribute("stroke", "#0b6e4f");
-    line.setAttribute("stroke-width", "2");
-    svg.append(line);
-    const cap = document.createElement("div");
-    cap.className = "muted";
-    cap.textContent = `Vélos sur 24 h (max ${max})`;
-    box.append(svg, cap);
-  } catch (e) { console.warn("historique indisponible", e); }
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
+    svg.style.cssText = "display:block;margin-top:8px";
+    const area = document.createElementNS(ns, "polygon");
+    area.setAttribute("points", `0,${H} ${line} ${W},${H}`); area.setAttribute("fill", "rgba(31,157,107,.15)");
+    const pl = document.createElementNS(ns, "polyline");
+    pl.setAttribute("points", line); pl.setAttribute("fill", "none"); pl.setAttribute("stroke", "#1f9d6b"); pl.setAttribute("stroke-width", "2");
+    svg.append(area, pl);
+    box.append(svg, h("div", { style: "color:#62707d;font-size:12px" }, `Vélos sur 24 h (max ${max})`));
+  } catch (e) { /* pas d'historique : le popup reste simple */ }
 }
 
-async function refreshBikes() {
-  try {
-    const r = await fetch("/api/bikes");
-    if (r.ok) map.getSource("bikes").setData(await r.json());
-  } catch (e) { console.warn("vélos indisponibles", e); }
+// Boutons de couches
+function bindTool(btn, onChange) {
+  btn.addEventListener("click", () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", String(on));
+    onChange(on);
+  });
+}
+bindTool($("t-bikes"), (on) => { map.setLayoutProperty("bikes", "visibility", on ? "visible" : "none"); $("legend").hidden = !on; });
+bindTool($("t-cities"), (on) => cityMarkers.forEach((m) => (m.getElement().style.display = on ? "" : "none")));
+
+// ---------- Données de la vue d'ensemble ----------
+let weather = [], air = [], cityMarkers = [], lastBikes = null;
+
+async function refreshAll() {
+  const [b, w, a, hl] = await Promise.allSettled([get("/api/bikes"), get("/api/weather"), get("/api/air"), get("/api/health")]);
+  if (b.status === "fulfilled") { map.getSource("bikes").setData(b.value); lastBikes = b.value; }
+  if (w.status === "fulfilled") weather = w.value;
+  if (a.status === "fulfilled") air = a.value;
+  if (lastBikes) renderKpis(lastBikes);
+  renderCities();
+  if (hl.status === "fulfilled") renderPills(hl.value);
 }
 
-// --- Recherche d'adresse (Base Adresse Nationale) ---
-const form = document.getElementById("search");
-const input = document.getElementById("q");
-const list = document.getElementById("results");
-let marker = null;
+function renderPills(report) {
+  const names = { bikes: "Vélos", weather: "Météo", air: "Air" };
+  $("pills").replaceChildren(...Object.entries(report.sources).map(([k, s]) =>
+    h("span", { class: "pill " + (s.status === "ok" ? "ok" : s.status === "stale" ? "stale" : ""), title: s.status === "ok" ? "À jour" : s.status === "stale" ? "Données en retard" : "Pas encore de données" },
+      h("i"), `${names[k]} · ${s.age_s == null ? "—" : ago(s.age_s)}`)));
+}
 
-form.addEventListener("submit", async (ev) => {
-  ev.preventDefault();
+function renderKpis(fc) {
+  const f = fc.features.map((x) => x.properties);
+  const bikes = f.reduce((s, p) => s + (p.bikes || 0), 0);
+  const empty = f.filter((p) => !p.bikes).length;
+  const temps = weather.map((w) => w.temperature_c).filter((t) => t != null);
+  const avg = temps.length ? temps.reduce((s, t) => s + t, 0) / temps.length : null;
+  $("kpis").replaceChildren(
+    h("div", { class: "kpi" }, h("b", {}, f.length ? bikes.toLocaleString("fr-FR") : "—"), h("span", {}, "vélos disponibles")),
+    h("div", { class: "kpi" }, h("b", {}, f.length ? `${f.length - empty}/${f.length}` : "—"), h("span", {}, "stations avec vélos")),
+    h("div", { class: "kpi" }, h("b", {}, avg == null ? "—" : `${fmt(avg)} °C`), h("span", {}, "température moyenne")));
+}
+
+function renderCities() {
+  const byAir = Object.fromEntries(air.map((a) => [a.city, a]));
+  const rows = [...weather].sort((a, b) => a.city.localeCompare(b.city, "fr"));
+  cityMarkers.forEach((m) => m.remove());
+  cityMarkers = [];
+  if (!rows.length) { $("cities").replaceChildren(h("p", { class: "muted" }, "Pas encore de données météo, patience : la première collecte arrive en quelques minutes.")); return; }
+  $("cities").replaceChildren(...rows.map((w) => {
+    const [ico, label] = sky(w.weather_code), ai = aqiInfo(byAir[w.city]?.european_aqi);
+    const go = () => selectPlace({ lat: w.lat, lon: w.lon, label: w.city, zoom: 12.5, kind: "ville" });
+    const m = new maplibregl.Marker({ element: h("button", { class: "cm", type: "button", "aria-label": `${w.city}, ${fmt(w.temperature_c)} °C`, onclick: go }, ico, `${fmt(w.temperature_c)}°`, h("span", {}, w.city)), anchor: "center" })
+      .setLngLat([w.lon, w.lat]).addTo(map);
+    if ($("t-cities").getAttribute("aria-pressed") !== "true") m.getElement().style.display = "none";
+    cityMarkers.push(m);
+    return h("button", { class: "city", type: "button", onclick: go },
+      h("span", { class: "ico" }, ico),
+      h("span", { class: "nm" }, w.city, h("span", { class: "sub" }, `${label} · vent ${fmt(w.wind_kmh)} km/h`)),
+      ai ? h("span", { class: "badge", style: `background:${ai[2]}`, title: "Qualité de l'air (indice européen)" }, ai[1]) : h("span"),
+      h("span", { class: "t" }, `${fmt(w.temperature_c)}°`));
+  }));
+}
+
+// ---------- Recherche (Base Adresse Nationale) ----------
+const input = $("q"), box = $("suggest");
+let timer = null, items = [], cursor = -1, reqId = 0;
+
+function closeSuggest() { box.hidden = true; input.setAttribute("aria-expanded", "false"); cursor = -1; }
+function paintSuggest() {
+  box.replaceChildren(...items.map((f, i) => h("li", { role: "option", "aria-selected": String(i === cursor), onmousedown: (e) => { e.preventDefault(); pick(f); } },
+    h("span", {}, f.properties.name), h("span", { class: "ctx" }, `${f.properties.postcode ?? ""} ${f.properties.city ?? ""}`))));
+  box.hidden = !items.length;
+  input.setAttribute("aria-expanded", String(!!items.length));
+}
+input.addEventListener("input", () => {
+  clearTimeout(timer);
   const q = input.value.trim();
-  if (q.length < 3) return;
-  list.replaceChildren();
-  try {
-    const r = await fetch("https://api-adresse.data.gouv.fr/search/?limit=5&q=" + encodeURIComponent(q));
-    const data = await r.json();
-    for (const f of data.features) {
-      const li = document.createElement("li");
-      li.textContent = f.properties.label;
-      li.addEventListener("click", () => selectAddress(f));
-      list.append(li);
-    }
-    if (!data.features.length) list.innerHTML = '<li class="muted">Aucun résultat</li>';
-  } catch (e) {
-    list.innerHTML = '<li class="muted">Recherche indisponible</li>';
-  }
+  if (q.length < 3) { items = []; closeSuggest(); return; }
+  timer = setTimeout(async () => {
+    const id = ++reqId;
+    try {
+      // lat/lon : favorise les résultats proches du Nord
+      const d = await get("https://api-adresse.data.gouv.fr/search/?limit=6&lat=50.55&lon=3.05&q=" + encodeURIComponent(q));
+      if (id !== reqId) return;
+      items = d.features; cursor = -1; paintSuggest();
+    } catch (e) { items = []; closeSuggest(); }
+  }, 220);
 });
-
-async function selectAddress(f) {
+input.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (!items.length) return;
+    e.preventDefault();
+    cursor = (cursor + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length; paintSuggest();
+  } else if (e.key === "Enter" && items.length) { e.preventDefault(); pick(items[Math.max(cursor, 0)]); }
+  else if (e.key === "Escape") closeSuggest();
+});
+input.addEventListener("blur", () => setTimeout(closeSuggest, 100));
+function pick(f) {
   const [lon, lat] = f.geometry.coordinates;
-  list.replaceChildren();
   input.value = f.properties.label;
-  if (marker) marker.remove();
-  marker = new maplibregl.Marker({ color: "#1b1f23" }).setLngLat([lon, lat]).addTo(map);
-  map.flyTo({ center: [lon, lat], zoom: 15 });
-  const body = document.getElementById("info-body");
-  document.getElementById("info").hidden = false;
-  body.textContent = "Chargement…";
+  closeSuggest();
+  selectPlace({ lat, lon, label: f.properties.name, sub: `${f.properties.postcode ?? ""} ${f.properties.city ?? ""}`.trim(), zoom: 15, kind: "adresse" });
+}
+
+// ---------- Fiche d'un lieu ----------
+let pin = null, current = null;
+
+async function selectPlace(p) {
+  current = p;
+  pin?.remove();
+  pin = new maplibregl.Marker({ color: "#14202b" }).setLngLat([p.lon, p.lat]).addTo(map);
+  map.flyTo({ center: [p.lon, p.lat], zoom: p.zoom || 14, speed: 1.4 });
+  $("overview").hidden = true;
+  const place = $("place");
+  place.hidden = false;
+  place.replaceChildren(header(p), h("div", { class: "card" }, h("p", { class: "muted", style: "margin:0" }, "Chargement des données…")));
+  $("panel").scrollTop = 0;
   try {
-    const r = await fetch(`/api/nearby?lat=${lat}&lon=${lon}&radius=500`);
-    renderInfo(body, await r.json());
-  } catch (e) { body.textContent = "Données indisponibles."; }
+    const d = await get(`/api/nearby?lat=${p.lat}&lon=${p.lon}&radius=${p.kind === "ville" ? 1500 : 500}`);
+    if (current !== p) return;
+    renderPlace(p, d);
+  } catch (e) {
+    if (current === p) place.replaceChildren(header(p), h("div", { class: "warn" }, "Les données de ce lieu sont indisponibles pour le moment."));
+  }
 }
 
-function row(table, label, value) {
-  const tr = table.insertRow();
-  tr.insertCell().textContent = label;
-  tr.insertCell().textContent = value;
+function header(p) {
+  return h("div", { style: "display:flex;flex-direction:column;gap:4px" },
+    h("button", { class: "back", type: "button", onclick: backToOverview }, "← Toutes les villes"),
+    h("div", { class: "place-title" }, p.label),
+    h("div", { class: "place-sub" }, p.sub || (p.kind === "ville" ? "Ville du Nord" : "")));
+}
+function backToOverview() {
+  current = null; pin?.remove(); pin = null;
+  $("place").hidden = true; $("overview").hidden = false; input.value = "";
+  map.flyTo({ center: [3.05, 50.55], zoom: 8.6 });
 }
 
-// --- Couches activables ---
-const layers = { bikes: true, weather: true, risks: true, water: true, price: true };
-let lastNearby = null;
+function tile(label, big, note, extra) {
+  return h("div", { class: "tile" }, h("div", { class: "lab" }, label), big, note ? h("div", { class: "note" }, note) : null, extra);
+}
 
-document.getElementById("layers").addEventListener("change", (ev) => {
-  const name = ev.target.dataset.layer;
-  if (!name) return;
-  layers[name] = ev.target.checked;
-  if (name === "bikes") {
-    map.setLayoutProperty("bikes", "visibility", layers.bikes ? "visible" : "none");
-    document.getElementById("bike-legend").hidden = !layers.bikes;
-  } else if (lastNearby) {
-    renderInfo(document.getElementById("info-body"), lastNearby);
-  }
-});
+function renderPlace(p, d) {
+  const partial = d.partial || [], failed = (k) => partial.includes(k);
+  const tiles = [];
 
-const WATER_LABELS = {
-  vigilance: "vigilance", alerte: "alerte", alerte_renforcee: "alerte renforcée", crise: "crise",
-};
-const SOURCE_LABELS = { risks: "risques", water_restriction: "restrictions d'eau", property_price: "prix" };
+  // Météo
+  if (d.weather) {
+    const [ico, label] = sky(d.weather.weather_code);
+    tiles.push(tile("Météo", h("div", { class: "big" }, `${ico} ${fmt(d.weather.temperature_c)}°`), `${label} · vent ${fmt(d.weather.wind_kmh)} km/h`));
+  } else tiles.push(tile("Météo", h("div", { class: "na" }, "Pas de mesure")));
 
-function renderInfo(body, d) {
-  lastNearby = d;
-  body.replaceChildren();
-  const t = document.createElement("table");
-  if (layers.weather && d.weather) {
-    row(t, `Météo (${d.weather.city})`, `${d.weather.temperature_c ?? "?"} °C, vent ${d.weather.wind_kmh ?? "?"} km/h`);
+  // Air
+  const ai = aqiInfo(d.air?.european_aqi);
+  tiles.push(ai
+    ? tile("Qualité de l'air", h("div", { class: "big", style: `color:${ai[2]}` }, ai[1]), `Indice européen ${fmt(d.air.european_aqi)} · modélisé`,
+        h("div", { class: "gauge" }, h("i", { style: `left:calc(${Math.min(d.air.european_aqi, 100)}% - 2px)` })))
+    : tile("Qualité de l'air", h("div", { class: "na" }, "Pas de mesure")));
+
+  // Eau
+  if (failed("water_restriction")) tiles.push(tile("Eau", h("div", { class: "na" }, "Indisponible")));
+  else {
+    const w = WATER[d.water_restriction];
+    tiles.push(tile("Restriction d'eau", h("div", { class: "big", style: `color:${w ? w[1] : "var(--good)"}` }, w ? w[0] : "Aucune"), w ? "Arrêté sécheresse en vigueur" : "Pas d'arrêté en vigueur"));
   }
-  if (layers.weather && d.air) {
-    row(t, `Air (${d.air.city}, modélisé)`, `indice européen ${d.air.european_aqi ?? "?"}`);
-  }
-  if (layers.risks && d.risks) {
-    row(t, "Risques (1 km)", d.risks.length ? d.risks.join(", ") : "aucun recensé");
-  }
-  if (layers.water && d.water_restriction !== undefined && !(d.partial || []).includes("water_restriction")) {
-    row(t, "Restriction d'eau", d.water_restriction ? WATER_LABELS[d.water_restriction] : "aucune");
-  }
-  if (layers.price && d.property_price) {
-    row(t, "Prix médian (1 km, 3 ans)", `${d.property_price.median_m2} €/m², ${d.property_price.sales} ventes`);
-  }
-  body.append(t);
-  if (d.partial && d.partial.length) {
-    const n = document.createElement("p");
-    n.className = "note";
-    n.textContent = "Indisponible pour l'instant : " + d.partial.map((k) => SOURCE_LABELS[k] || k).join(", ") + ".";
-    body.append(n);
-  }
-  const h = document.createElement("h2");
-  h.style.marginTop = "14px";
-  h.textContent = "Stations V'Lille à moins de 500 m";
-  body.append(h);
-  if (!d.bike_stations.length) {
-    const p = document.createElement("p");
-    p.className = "muted";
-    p.textContent = "Aucune station proche.";
-    body.append(p);
-    return;
-  }
-  const s = document.createElement("table");
-  for (const st of d.bike_stations) {
-    row(s, `${st.name} (${Math.round(st.distance_m)} m)`, `${st.bikes ?? "?"} vélos`);
-  }
-  body.append(s);
+
+  // Prix
+  if (failed("property_price")) tiles.push(tile("Immobilier", h("div", { class: "na" }, "Indisponible")));
+  else if (d.property_price) tiles.push(tile("Immobilier", h("div", { class: "big" }, Number(d.property_price.median_m2).toLocaleString("fr-FR"), h("small", {}, " €/m²")), `médiane, ${d.property_price.sales} ventes (1 km, 3 ans)`));
+  else tiles.push(tile("Immobilier", h("div", { class: "na" }, "Pas assez de ventes autour")));
+
+  const out = [header(p), h("div", { class: "tiles" }, tiles)];
+
+  // Risques
+  out.push(h("div", { class: "card" }, h("h2", {}, "Risques à moins de 1 km"),
+    failed("risks") ? h("div", { class: "na", style: "margin:0" }, "Source Géorisques indisponible pour le moment.")
+      : d.risks?.length ? h("div", { class: "chips" }, d.risks.map((r) => h("span", { class: "chip" }, r)))
+      : h("div", { class: "muted" }, "Aucun risque recensé.")));
+
+  // Vélos
+  const st = d.bike_stations || [];
+  out.push(h("div", { class: "card" }, h("h2", {}, "Stations V'Lille proches"),
+    st.length ? st.map((s) => {
+      const total = (s.bikes || 0) + (s.docks || 0), pct = total ? ((s.bikes || 0) / total) * 100 : 0;
+      const col = !s.bikes ? "var(--bad)" : s.bikes < 5 ? "var(--warn)" : "var(--good)";
+      return h("div", { class: "st" },
+        h("div", { class: "st-top" }, h("b", {}, s.name), h("span", {}, `${Math.round(s.distance_m)} m`)),
+        h("div", { class: "bar" }, h("i", { style: `width:${pct}%;background:${col}` })),
+        h("div", { class: "st-n" }, `${s.bikes ?? "?"} vélos · ${s.docks ?? "?"} places libres`));
+    }) : h("div", { class: "muted" }, "Pas de vélos en libre-service connus ici (le service V'Lille couvre la métropole lilloise).")));
+
+  if (partial.length) out.push(h("div", { class: "warn" }, "Certaines sources ne répondent pas, le reste est à jour."));
+  $("place").replaceChildren(...out);
 }
 </script>
 </body>
