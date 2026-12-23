@@ -8,3 +8,8 @@ output "password" {
   value       = random_password.db.result
   sensitive   = true
 }
+
+output "secret_name" {
+  description = "Nom du secret contenant POSTGRES_USER, POSTGRES_DB et POSTGRES_PASSWORD."
+  value       = "db-credentials"
+}

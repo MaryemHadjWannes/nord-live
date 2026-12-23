@@ -31,4 +31,6 @@ module "postgis" {
 
   namespace     = module.namespaces.names["data"]
   init_sql_path = "${path.root}/../../db/init.sql"
+
+  extra_secret_namespaces = [module.namespaces.names["apps"]]
 }
