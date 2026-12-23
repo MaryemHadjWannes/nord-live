@@ -23,3 +23,9 @@ replicas:
   consumer: 1
   api: 1
   web: 1
+
+resources:
+  producer: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 192Mi } }
+  consumer: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 256Mi } }
+  api: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 256Mi } }
+  web: { requests: { cpu: 10m, memory: 16Mi }, limits: { memory: 64Mi } }
