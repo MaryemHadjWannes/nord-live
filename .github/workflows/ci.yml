@@ -12,8 +12,8 @@ jobs:
   pre-commit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install pre-commit
@@ -22,8 +22,8 @@ jobs:
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -38,16 +38,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: python
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
       # Les images sont construites avec le cache GitHub Actions, sous les noms que Compose attend.
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with: { context: services/producer, load: true, tags: nord-live-producer, cache-from: "type=gha,scope=producer", cache-to: "type=gha,scope=producer,mode=max" }
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with: { context: services/consumer, load: true, tags: nord-live-consumer, cache-from: "type=gha,scope=consumer", cache-to: "type=gha,scope=consumer,mode=max" }
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with: { context: services/api, load: true, tags: nord-live-api, cache-from: "type=gha,scope=api", cache-to: "type=gha,scope=api,mode=max" }
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with: { context: services/web, load: true, tags: nord-live-web, cache-from: "type=gha,scope=web", cache-to: "type=gha,scope=web,mode=max" }
       - run: docker compose config -q
       - run: docker compose up -d
