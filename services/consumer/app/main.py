@@ -13,8 +13,9 @@ import psycopg
 from confluent_kafka import Consumer, Producer
 
 from .handlers import DEAD_LETTER_TOPIC, HANDLERS, build_dead_letter, statements_for
+from .logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+setup_logging("consumer")
 log = logging.getLogger("consumer")
 
 _running = True

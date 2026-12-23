@@ -11,6 +11,9 @@ from psycopg_pool import ConnectionPool
 
 from .geo import feature_collection, jsonable_rows
 from .health import build_report
+from .logging_setup import setup_logging
+
+setup_logging("api")
 
 pool = ConnectionPool(os.environ.get("DATABASE_URL", ""), min_size=1, max_size=5, open=False,
                       kwargs={"row_factory": dict_row})
