@@ -52,9 +52,21 @@ def check_open_meteo() -> bool:
     return ok
 
 
+def check_georisques() -> bool:
+    payload = get_json("https://georisques.gouv.fr/api/v1/gaspar/risques?latlon=3.0573,50.6292&rayon=1000")
+    data = payload.get("data") or []
+    labels = [r.get("libelle_risque_long") for c in data for r in c.get("risques_detail") or []]
+    print(f"Géorisques : {len(data)} commune(s), {len(labels)} risque(s)")
+    if not labels:
+        print("  KO : aucun libellé trouvé, vérifier les champs data / risques_detail / libelle_risque_long")
+        return False
+    print(f"  OK : {sorted(set(labels))[:4]} ...")
+    return True
+
+
 def main() -> int:
     results = []
-    for check in (check_vlille, check_open_meteo):
+    for check in (check_vlille, check_open_meteo, check_georisques):
         try:
             results.append(check())
         except Exception as exc:  # noqa: BLE001
