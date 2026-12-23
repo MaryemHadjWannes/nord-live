@@ -23,6 +23,7 @@ test:
 	cd services/producer && python -m pytest -q
 	cd services/consumer && python -m pytest -q
 	cd services/api && python -m pytest -q
+	cd services/jobs && python -m pytest -q
 
 lint:
 	ruff check .

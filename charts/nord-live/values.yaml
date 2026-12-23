@@ -35,3 +35,9 @@ ingress:
   enabled: true
   className: nginx
   host: nord-live.localtest.me
+
+# Purge quotidienne de bike_history (3h30)
+retention:
+  enabled: true
+  schedule: "30 3 * * *"
+  days: 14

@@ -1,0 +1,28 @@
+{{- if .Values.retention.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: retention
+  labels:
+    {{- include "nord-live.labels" (dict "name" "retention") | nindent 4 }}
+spec:
+  schedule: {{ .Values.retention.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: retention
+              image: {{ include "nord-live.image" (dict "root" . "name" "jobs") }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              args: ["python", "-m", "app.main", "retention"]
+              env:
+                - name: RETENTION_DAYS
+                  value: {{ .Values.retention.days | quote }}
+                {{- include "nord-live.dbenv" . | nindent 16 }}
+{{- end }}
