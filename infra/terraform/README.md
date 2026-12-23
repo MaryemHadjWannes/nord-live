@@ -1,0 +1,30 @@
+# Terraform
+
+Infrastructure locale de Nord Live : cluster Kubernetes kind, Kafka, PostGIS, puis Argo CD et la supervision.
+Tout tourne sur ton Mac, sans compte cloud ni coût.
+
+## Prérequis
+
+Docker, [Terraform](https://developer.hashicorp.com/terraform/install) 1.9 ou plus, [kind](https://kind.sigs.k8s.io/) (le provider le pilote, mais le binaire Docker doit être disponible), `kubectl`.
+
+## Utilisation
+
+```bash
+make tf-init   # télécharge les providers
+make tf-up     # crée le cluster, puis le reste
+make tf-down   # détruit tout
+```
+
+`tf-up` fait deux passes : le cluster d'abord (les providers Kubernetes et Helm ont besoin de son kubeconfig),
+puis le reste.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `versions.tf` | version de Terraform et des providers |
+| `providers.tf` | connexion au cluster via le kubeconfig |
+| `variables.tf` | paramètres (nom du cluster, chemin du kubeconfig) |
+
+L'état est local (`terraform.tfstate`, ignoré par Git). Le fichier `.terraform.lock.hcl` est à committer après
+le premier `terraform init`.
