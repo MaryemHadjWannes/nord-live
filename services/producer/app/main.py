@@ -13,6 +13,8 @@ from . import sources
 from .heartbeat import beat
 from .http import build_session
 from .logging_setup import setup_logging
+from .metrics import DELIVERY_ERRORS, FETCH_ERRORS, RECORDS
+from .metrics import start as start_metrics
 
 setup_logging("producer")
 log = logging.getLogger("producer")
@@ -27,6 +29,7 @@ def _stop(*_):
 
 def _on_delivery(err, msg):
     if err is not None:
+        DELIVERY_ERRORS.labels(msg.topic()).inc()
         log.error("livraison échouée topic=%s: %s", msg.topic(), err)
 
 
@@ -46,6 +49,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
 
+    start_metrics()
     cfg = sources.Config.from_env()
     producer = Producer({"bootstrap.servers": cfg.bootstrap, "client.id": "nord-live-producer"})
     session = build_session(cfg.http_retries, cfg.http_backoff)
@@ -64,6 +68,7 @@ def main() -> None:
             try:
                 records = fetch(session, cfg)
             except Exception:  # une source en panne ne doit pas arrêter les autres
+                FETCH_ERRORS.labels(name).inc()
                 log.exception("lecture échouée: %s", name)
                 continue
             for rec in records:
@@ -74,6 +79,7 @@ def main() -> None:
                     on_delivery=_on_delivery,
                 )
             producer.poll(0)
+            RECORDS.labels(topic).inc(len(records))
             log.info("%s: %d enregistrements publiés sur %s", name, len(records), topic)
         producer.flush(5)
         time.sleep(1)
