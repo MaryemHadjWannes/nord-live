@@ -1,0 +1,31 @@
+{{- if .Values.dvf.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dvf
+  labels:
+    {{- include "nord-live.labels" (dict "name" "dvf") | nindent 4 }}
+spec:
+  schedule: {{ .Values.dvf.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: dvf
+              image: {{ include "nord-live.image" (dict "root" . "name" "jobs") }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              args: ["python", "-m", "app.main", "dvf"]
+              resources:
+                requests: { cpu: 100m, memory: 256Mi }
+                limits: { memory: 768Mi }
+              env:
+                - name: DVF_YEARS
+                  value: {{ .Values.dvf.years | quote }}
+                {{- include "nord-live.dbenv" . | nindent 16 }}
+{{- end }}

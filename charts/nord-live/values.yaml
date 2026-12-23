@@ -48,3 +48,9 @@ monitoring:
 
 alerts:
   maxLag: 1000
+
+# Prix immobiliers DVF : rechargés le 1er de chaque mois à 4h
+dvf:
+  enabled: true
+  schedule: "0 4 1 * *"
+  years: "2024,2025"
