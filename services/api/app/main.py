@@ -32,7 +32,7 @@ async def lifespan(_: FastAPI):
     pool.close()
 
 
-app = FastAPI(title="Nord Live API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Nord Live API", version="1.0.0", lifespan=lifespan)
 install_metrics(app)
 
 

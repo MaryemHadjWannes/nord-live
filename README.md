@@ -128,3 +128,9 @@ Pistes : carte des restrictions d'eau par commune, alertes par e-mail, déploiem
 
 Open data sous Licence Ouverte (Etalab) ou ODbL selon la source. Citer : MEL / Ilévia, Open-Meteo,
 Hub'Eau, IGN, Base Adresse Nationale.
+
+## Versions
+
+Une version = un tag `vX.Y.Z` sur `main` : les images GHCR sont taguées et une release GitHub est créée
+avec les notes du [CHANGELOG](CHANGELOG.md). Avant de tagger, mettre à jour `version` dans
+`charts/nord-live/Chart.yaml` et la section du CHANGELOG.
