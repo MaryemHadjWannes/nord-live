@@ -52,6 +52,8 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       ENABLE_HUBEAU: ${ENABLE_HUBEAU:-false}
       VLILLE_URL: ${VLILLE_URL:-}
+      HTTP_TIMEOUT: ${HTTP_TIMEOUT:-20}
+      HTTP_RETRIES: ${HTTP_RETRIES:-3}
 
   consumer:
     build: ./services/consumer
