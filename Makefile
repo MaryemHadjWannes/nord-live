@@ -1,4 +1,4 @@
-.PHONY: up down reset logs ps psql test lint check-sources
+.PHONY: up down reset logs ps psql test lint check-sources smoke
 
 up:
 	docker compose up -d --build
@@ -29,3 +29,6 @@ lint:
 
 check-sources:
 	python3 scripts/check_sources.py
+
+smoke:
+	scripts/smoke_test.sh
