@@ -27,6 +27,7 @@ puis le reste.
 | `variables.tf` | paramètres (nom du cluster, chemin du kubeconfig) |
 | `main.tf` | assemble les modules |
 | `modules/cluster` | cluster kind : 1 control-plane + 1 worker, port 8080 vers l'Ingress |
+| `modules/namespaces` | namespaces data, apps, monitoring, argocd + plafonds de ressources |
 
 L'état est local (`terraform.tfstate`, ignoré par Git). Le fichier `.terraform.lock.hcl` est à committer après
 le premier `terraform init`.
