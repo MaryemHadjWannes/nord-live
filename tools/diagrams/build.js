@@ -145,36 +145,69 @@ const write = (name, s) => fs.writeFileSync(path.join(OUT, name), s);
 // ---------------------------------------------------------------- 4. Du code au déploiement
 {
   let b = '';
-  b += node(40, 300, 160, 100, 'blue', 'Toi', ['git push', 'sur main']);
-  b += group(260, 160, 330, 480, 'lgreen', 'GitHub Actions · en place');
-  b += node(290, 215, 270, 90, 'green', 'lint', ['ruff check']);
-  b += node(290, 345, 270, 90, 'green', 'tests', ['pytest, 3 services']);
-  b += node(290, 475, 270, 90, 'green', 'build', ['docker compose build']);
+  b += node(40, 300, 160, 100, 'blue', 'Toi', ['git push', 'puis merge']);
+  b += group(260, 160, 330, 480, 'lgreen', 'GitHub Actions');
+  b += node(290, 215, 270, 90, 'green', 'contrôles', ['pre-commit, ruff, pytest', 'Terraform, Trivy, hadolint'], { size: 14 });
+  b += node(290, 345, 270, 90, 'green', 'smoke test', ['docker compose, de bout en bout'], { size: 14 });
+  b += node(290, 475, 270, 90, 'green', 'images', ['build des 5 services', 'push vers GHCR'], { size: 14 });
   b += arrow([[425, 305], [425, 345]], 'green');
   b += arrow([[425, 435], [425, 475]], 'green');
 
-  b += group(660, 160, 290, 480, 'grey', 'Étape 4 · à venir', { dashed: true });
-  b += node(685, 215, 240, 90, 'grey', 'Scan Trivy', ['images et dépendances'], { dashed: true });
-  b += node(685, 345, 240, 90, 'grey', 'Terraform', ['fmt, validate, plan'], { dashed: true });
-  b += node(685, 475, 240, 90, 'grey', 'Push GHCR', ['images versionnées'], { dashed: true });
+  b += group(660, 160, 290, 480, 'lgreen', 'GitOps');
+  b += node(685, 215, 240, 90, 'purple', 'Argo CD', ['suit charts/nord-live', 'sur la branche main'], { size: 14 });
+  b += node(685, 345, 240, 90, 'green', 'Cluster kind', ['créé par Terraform'], { size: 14 });
+  b += node(685, 475, 240, 90, 'green', 'Applications', ['4 services, 2 CronJobs'], { size: 14 });
+  b += arrow([[805, 305], [805, 345]], 'purple');
+  b += arrow([[805, 435], [805, 475]], 'purple');
 
-  b += group(1010, 160, 240, 480, 'grey', 'Étape 5 · à venir', { dashed: true });
-  b += node(1030, 215, 200, 90, 'grey', 'Argo CD', ['synchronise depuis Git'], { dashed: true, size: 14 });
-  b += node(1030, 345, 200, 110, 'grey', 'Cluster kind', ['Kafka, PostGIS,', 'services (Terraform)'], { dashed: true, size: 14 });
-  b += node(1030, 495, 200, 90, 'grey', 'Grafana', ['métriques, alertes'], { dashed: true, size: 14 });
+  b += group(1010, 160, 240, 480, 'lgreen', 'Supervision');
+  b += node(1030, 215, 200, 90, 'green', 'Prometheus', ['métriques, 30 s'], { size: 14 });
+  b += node(1030, 345, 200, 90, 'green', 'Grafana', ['dashboard Nord Live'], { size: 14 });
+  b += node(1030, 475, 200, 90, 'red', 'Alertes', ['retard Kafka, erreurs'], { size: 14 });
+  b += arrow([[1130, 305], [1130, 345]], 'green');
+  b += arrow([[1130, 435], [1130, 475]], 'green');
 
   b += arrow([[200, 350], [260, 350]], 'blue');
-  b += arrow([[590, 350], [660, 350]], 'grey', { dashed: true });
-  b += arrow([[950, 350], [1010, 350]], 'grey', { dashed: true });
+  b += arrow([[590, 350], [660, 350]], 'green');
+  b += arrow([[950, 350], [1010, 350]], 'green');
   b += badge(230, 350, 1, 'blue') + label(230, 322, 'push', 'blue');
-  b += badge(625, 350, 2, 'grey') + label(625, 322, 'si vert', 'grey');
-  b += badge(980, 350, 3, 'grey') + label(980, 322, 'image', 'grey');
+  b += badge(625, 350, 2, 'green') + label(625, 322, 'si vert', 'green');
+  b += badge(980, 350, 3, 'green') + label(980, 322, 'mesure', 'green');
 
-  b += toSvg(gen.path(L.rrectPath(50, 690, 30, 20, 4), { stroke: C.green[0], fill: C.green[1], fillStyle: 'solid', strokeWidth: 2, roughness: 1, seed: nextSeed() }));
-  b += text(95, 706, 'en place', { size: 15, anchor: 'start', italic: true });
-  b += toSvg(gen.path(L.rrectPath(220, 690, 30, 20, 4), { stroke: C.grey[0], fill: C.grey[1], fillStyle: 'solid', strokeWidth: 2, roughness: 1, seed: nextSeed() }), '5 4');
-  b += text(265, 706, 'à venir', { size: 15, anchor: 'start', italic: true });
-  b += note(40, 735, 1210, 44, 'orange', 'Chaque étape se termine par un résultat visible : badge vert, terraform apply en local, tableau Grafana.');
-  write('ci-cd.svg', svg(1290, 805, 'Du code au déploiement', 'Le pipeline actuel et la suite prévue, étape par étape.', b));
+  b += note(40, 690, 1210, 44, 'orange', 'Un merge sur main déclenche les images, Argo CD synchronise le chart, Grafana montre le résultat.');
+  write('ci-cd.svg', svg(1290, 765, 'Du code au déploiement', 'Du push à la supervision, étape par étape.', b));
+}
+
+// ---------------------------------------------------------------- 5. Dans le cluster
+{
+  let b = '';
+  b += node(40, 150, 200, 80, 'purple', 'Toi', ['git push, merge']);
+  b += node(320, 150, 220, 80, 'blue', 'GitHub', ['dépôt et chart']);
+  b += node(620, 150, 230, 80, 'orange', 'GitHub Actions', ['tests, scans, images']);
+  b += node(930, 150, 230, 80, 'yellow', 'GHCR', ['images des services']);
+  b += arrow([[240, 190], [320, 190]], 'purple');
+  b += arrow([[540, 190], [620, 190]], 'blue');
+  b += arrow([[850, 190], [930, 190]], 'orange');
+
+  b += node(40, 330, 200, 80, 'green', 'Terraform', ['cluster, Kafka, base']);
+  b += group(300, 290, 940, 400, 'lgreen', 'Cluster kind sur ton portable');
+  b += node(330, 340, 220, 90, 'purple', 'Argo CD', ['suit le chart'], { size: 15 });
+  b += node(590, 340, 300, 90, 'blue', 'Applications', ['producer, consumer, api, web', 'CronJobs retention et DVF'], { size: 14 });
+  b += node(930, 340, 280, 90, 'green', 'Ingress nginx', ['nord-live.localtest.me:8080'], { size: 14 });
+  b += node(330, 520, 220, 120, 'yellow', 'Strimzi et Kafka', ['KRaft, 5 topics', 'dont dead.letter'], { size: 14 });
+  b += node(590, 520, 300, 120, 'cyan', 'PostGIS', ['StatefulSet, volume 2 Go', 'schéma db/init.sql'], { size: 14 });
+  b += node(930, 520, 280, 120, 'red', 'Prometheus et Grafana', ['métriques, dashboard', 'alerte de retard'], { size: 14 });
+
+  b += arrow([[240, 370], [300, 370]], 'green');
+  b += arrow([[380, 290], [380, 232]], 'purple', { dashed: true });
+  b += arrow([[1045, 232], [1045, 262], [740, 262], [740, 340]], 'orange', { dashed: true });
+  b += arrow([[550, 385], [590, 385]], 'purple');
+  b += arrow([[930, 385], [890, 385]], 'green');
+  b += arrow([[740, 430], [740, 520]], 'cyan');
+  b += arrow([[470, 430], [470, 520]], 'yellow');
+  b += label(398, 262, 'lit', 'purple', { size: 14, anchor: 'start' });
+  b += label(1060, 262, 'images', 'orange', { size: 14, anchor: 'start' });
+  b += note(40, 715, 1200, 44, 'orange', 'pointillés : lecture seule. Argo CD lit Git, le cluster télécharge les images ; rien ne se déploie à la main.');
+  write('kubernetes-gitops.svg', svg(1280, 785, 'Dans le cluster', 'Ce que Terraform crée et ce qu\'Argo CD déploie dessus.', b));
 }
 console.log('ok');
