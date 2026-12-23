@@ -10,9 +10,9 @@ import sys
 import time
 
 import psycopg
-from confluent_kafka import Consumer
+from confluent_kafka import Consumer, Producer
 
-from .handlers import HANDLERS, statements_for
+from .handlers import DEAD_LETTER_TOPIC, HANDLERS, build_dead_letter, statements_for
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("consumer")
@@ -48,6 +48,7 @@ def main() -> None:
             "enable.auto.commit": False,
         }
     )
+    dead_letters = Producer({"bootstrap.servers": os.environ.get("KAFKA_BOOTSTRAP", "kafka:9092")})
     consumer.subscribe(list(HANDLERS))
     conn = connect_db(dsn)
     log.info("démarrage, topics: %s", ", ".join(HANDLERS))
@@ -65,11 +66,14 @@ def main() -> None:
                     try:
                         record = json.loads(msg.value())
                         statements = statements_for(msg.topic(), record)
-                    except (ValueError, KeyError) as exc:
-                        log.warning("message ignoré (%s) topic=%s", exc, msg.topic())
+                    except (TypeError, ValueError, KeyError) as exc:
+                        log.warning("message rejeté (%r) topic=%s", exc, msg.topic())
+                        envelope = build_dead_letter(msg.topic(), msg.value(), repr(exc))
+                        dead_letters.produce(DEAD_LETTER_TOPIC, value=json.dumps(envelope).encode())
                         continue
                     for sql, params in statements:
                         cur.execute(sql, params)
+            dead_letters.flush(5)
             conn.commit()
             consumer.commit(asynchronous=False)
             log.info("%d messages écrits", len(messages))

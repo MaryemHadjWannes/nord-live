@@ -1,5 +1,5 @@
 import pytest
-from app.handlers import statements_for
+from app.handlers import build_dead_letter, statements_for
 
 BIKE = {"station_id": "12", "name": "Gare", "status": "EN SERVICE", "bikes": 7, "docks": 13,
         "lat": 50.63, "lon": 3.06, "observed_at": "2026-12-21T12:00:00+00:00"}
@@ -37,3 +37,16 @@ def test_unknown_topic_raises():
 def test_missing_required_field_raises_keyerror():
     with pytest.raises(KeyError):
         statements_for("vlille.stations", {"station_id": "1"})
+
+
+def test_dead_letter_keeps_raw_payload_and_error():
+    env = build_dead_letter("vlille.stations", b'{"station_id": 1', "ValueError('x')")
+    assert env["source_topic"] == "vlille.stations"
+    assert env["payload"] == '{"station_id": 1'
+    assert env["error"] == "ValueError('x')"
+    assert env["failed_at"].endswith("+00:00")
+
+
+def test_dead_letter_handles_empty_and_binary_payloads():
+    assert build_dead_letter("t", None, "e")["payload"] is None
+    assert build_dead_letter("t", b"\xff\xfe", "e")["payload"] is not None
