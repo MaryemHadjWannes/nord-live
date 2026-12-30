@@ -17,8 +17,8 @@ jobs:
       run:
         working-directory: infra/terraform
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.9.8"
       - name: fmt
@@ -27,7 +27,7 @@ jobs:
         run: terraform init -backend=false -input=false
       - name: validate
         run: terraform validate
-      - uses: terraform-linters/setup-tflint@v4
+      - uses: terraform-linters/setup-tflint@v6
       - name: tflint
         run: |
           # --config explicite : en mode récursif, chaque module chercherait sa propre configuration
@@ -37,7 +37,7 @@ jobs:
   checkov:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # soft_fail : les alertes sont affichées mais ne bloquent pas (cluster local de démonstration).
       - uses: bridgecrewio/checkov-action@v12
         with:
